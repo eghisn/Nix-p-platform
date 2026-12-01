@@ -39,7 +39,7 @@ import { checkoutEventPayload } from "./services/checkoutEventPayload.js";
 import { pageHero, productGrid, shell, table } from "./components/layout.js";
 import { apparelPageMarkup, catalogGridPageMarkup, publishingPageMarkup } from "./components/catalogPage.js";
 import { labelProductsPageMarkup, labelsPageMarkup } from "./components/labelsPage.js";
-import { NIXP_ADDRESS } from "./data/siteDetails.js";
+import { NIXP_ADDRESS, PICKUP_INSTRUCTIONS, pickupWhatsAppUrl } from "./data/siteDetails.js";
 import { LEGACY_VINYL_SIZE_BY_SKU, VINYL_SIZES, isVinylRecord, normalizeVinylSize, recordDisplayFormat } from "./data/vinylSize.js";
 
 const app = document.querySelector("#app");
@@ -959,13 +959,19 @@ async function cartPage() {
                     <label>WhatsApp<input name="whatsapp" required autocomplete="tel" inputmode="tel" /></label>
                     <label class="admin-form-span">Notes<textarea name="notes" rows="3" placeholder="Delivery, pickup, or payment notes"></textarea></label>
                   </div>
-                  <h2>Delivery</h2>
+                  <h2>Delivery or pickup</h2>
                   <div class="admin-form-grid">
-                    <label>Shipping method
+                    <label>Receive your order
+                      <select name="fulfillment" data-checkout-fulfillment>
+                        <option value="delivery">Delivery</option>
+                        <option value="pickup">Store Pickup (Free)</option>
+                      </select>
+                    </label>
+                    <label data-checkout-courier-field>Courier
                       <select name="shippingMethod" required data-checkout-shipping-method>
                         <option value="JNE">JNE</option>
                         <option value="GoSend Manual">GoSend Manual (Jakarta Area Only)</option>
-                        <option value="Store Pickup">Store Pickup</option>
+                        <option value="Store Pickup" hidden>Store Pickup</option>
                       </select>
                     </label>
                     <label data-checkout-address-field>Recipient<input name="shippingRecipient" required autocomplete="shipping name" /></label>
@@ -999,7 +1005,7 @@ async function cartPage() {
                         <a class="button" href="mailto:contact@nix-p.com?subject=GoSend%20delivery%20enquiry">Email NIXP</a>
                       </div>
                     </div>
-                    <a class="button checkout-international-order" href="/international-order" data-link>Ordering from outside Indonesia?</a>
+                    <a class="button checkout-international-order" href="/international-order" data-checkout-delivery-only data-link>Ordering from outside Indonesia?</a>
                   </div>
                   <div class="checkout-shipping-quote" data-checkout-shipping-quote aria-live="polite">
                     <strong>Shipping quote</strong>
@@ -1063,6 +1069,7 @@ async function customerOrderStatusPage() {
     const payment = payload.payment || {};
     const activeQuote = (payload.quotes || []).find((quote) => quote.status === "Sent") || (payload.quotes || [])[0];
     const paymentPending = order.paymentStatus === "Pending" && order.orderStatus === "Active";
+    const pickup = order.shippingMethod === "Store Pickup";
     const quotePending = order.shippingStatus === "Awaiting Quote";
     const expiresAt = order.paymentExpiresAt ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.paymentExpiresAt)) : "";
     const paymentInstructions = orderPaymentInstructionsMarkup(payment.instructions, order.total);
@@ -1081,7 +1088,8 @@ async function customerOrderStatusPage() {
           <div class="order-status-heading">
             <p class="eyebrow">NIXP ORDER</p>
             <h1>${escapeHtml(order.reference || order.id)}</h1>
-            <p>${quotePending ? "Delivery details received. NIXP is preparing your shipping quote." : paymentPending && payment.expired ? "The payment window for this order has ended. Contact NIXP for help before trying again." : paymentPending ? "Your delivery quote is ready. Payment is secured through Midtrans." : "This page reflects the latest verified order status."}</p>
+            <p>${quotePending ? "Delivery details received. NIXP is preparing your shipping quote." : paymentPending && payment.expired ? "The payment window for this order has ended. Contact NIXP for help before trying again." : paymentPending ? (pickup ? "Pay online to confirm your store pickup order." : "Your delivery quote is ready. Payment is secured through Midtrans.") : "This page reflects the latest verified order status."}</p>
+            ${pickup && order.paymentStatus === "Paid" && order.fulfillmentStatus !== "Returned" ? order.fulfillmentStatus === "Fulfilled" ? "<p>Collected at the store.</p>" : `<p><strong>Store Pickup</strong><br>${escapeHtml(NIXP_ADDRESS)}<br>${order.fulfillmentStatus === "Ready for Pickup" ? "Your order is ready. Contact the store to arrange collection." : escapeHtml(PICKUP_INSTRUCTIONS)}</p><a class="button" href="${escapeAttr(pickupWhatsAppUrl(order.reference || order.id))}" target="_blank" rel="noreferrer">Contact store on WhatsApp</a>` : ""}
           </div>
           <div class="order-status-grid">
             <div class="order-status-lines">
@@ -1094,7 +1102,7 @@ async function customerOrderStatusPage() {
               <p><span>Order</span><strong>${escapeHtml(order.orderStatus || "-")}</strong></p>
               <p><span>Payment</span><strong>${escapeHtml(order.paymentStatus || "-")}</strong></p>
               <p><span>Fulfillment</span><strong>${escapeHtml(order.fulfillmentStatus || "-")}</strong></p>
-              <p><span>Delivery</span><strong>${escapeHtml(order.shippingStatus || "-")}${activeQuote?.eta ? ` / ${escapeHtml(activeQuote.eta)}` : ""}</strong></p>
+              <p><span>Delivery</span><strong>${pickup ? "Store Pickup" : escapeHtml(order.shippingStatus || "-")}${activeQuote?.eta ? ` / ${escapeHtml(activeQuote.eta)}` : ""}</strong></p>
               ${order.trackingNumber ? `<p><span>Tracking</span><strong>${escapeHtml(order.trackingNumber)}</strong></p>` : ""}
             </div>
           </div>
@@ -2115,8 +2123,8 @@ function adminOrderDetailMarkup(order) {
         <p><span>Shipping</span>${statusBadge(order.shippingStatus || "-")}</p>
       </div>
       <section class="admin-order-detail-section">
-        <h3>Delivery address</h3>
-        ${address.address1 ? `<address>
+        <h3>${order.shippingMethod === "Store Pickup" ? "Pickup location" : "Delivery address"}</h3>
+        ${order.shippingMethod === "Store Pickup" ? `<address>${escapeHtml(NIXP_ADDRESS)}</address><p>${escapeHtml(contact.name || "")} / ${escapeHtml(contact.whatsapp || "")}</p>` : address.address1 ? `<address>
           <strong>${escapeHtml(address.recipient || contact.name || "-")}</strong>
           <span>${escapeHtml(address.phone || contact.whatsapp || "-")}</span>
           <span>${escapeHtml(address.address1)}</span>
@@ -2144,6 +2152,18 @@ function adminOrderDetailMarkup(order) {
 }
 
 function adminOrderDispatchMarkup(order) {
+  if (order.shippingMethod === "Store Pickup") {
+    const ready = order.fulfillmentStatus === "Ready for Pickup";
+    const actionable = order.paymentStatus === "Paid" && ["Processing", "Packed", "Ready for Pickup", "Stock Reserved"].includes(order.fulfillmentStatus);
+    return `<section class="admin-order-detail-section"><h3>Store Pickup</h3>
+      ${actionable ? `<form data-admin-order-dispatch-form data-store-pickup>
+        <input type="hidden" name="orderId" value="${escapeAttr(order.id)}">
+        <input type="hidden" name="fulfillmentStatus" value="${ready ? "Fulfilled" : "Ready for Pickup"}">
+        <button class="button" type="submit">${ready ? "Mark as collected" : "Mark ready for pickup"}</button>
+        <p>Confirm the collection time directly with the customer.</p>
+        <p data-admin-order-dispatch-message aria-live="polite"></p></form>` : `<p>${order.fulfillmentStatus === "Fulfilled" ? "Collected at the store." : "Check payment status before handing over the order."}</p><p data-admin-order-dispatch-message aria-live="polite"></p>`}
+    </section>`;
+  }
   if (String(order.paymentStatus || "").toLowerCase() !== "paid") {
     return `<section class="admin-order-detail-section"><h3>Dispatch order</h3><p>Dispatch becomes available once payment is verified.</p></section>`;
   }
@@ -2395,6 +2415,11 @@ function orderActionRequired(order) {
   if (payment === "pending" || payment === "unpaid") return "Awaiting payment";
   if (payment === "refund pending") return "Refund required";
   if (payment === "paid" && orderHasMissingTopSize(order)) return "Confirm size before dispatch";
+  if (payment === "paid" && order.shippingMethod === "Store Pickup") {
+    if (fulfillment === "ready for pickup") return "Arrange collection with customer";
+    if (fulfillment === "packed") return "Confirm pickup readiness";
+    if (fulfillment === "processing" || fulfillment === "stock reserved") return "Prepare for store pickup";
+  }
   if (fulfillment === "processing" || fulfillment === "stock reserved") return "Pack order";
   if (fulfillment === "packed" && shipping === "awaiting pickup") return "Hand to courier";
   if (shipping === "delivery failed") return "Delivery follow-up";
@@ -3207,14 +3232,19 @@ function bindEvents() {
       const submit = form.querySelector('button[type="submit"]');
       const message = form.querySelector("[data-admin-order-dispatch-message]");
       const data = Object.fromEntries(new FormData(form).entries());
+      const pickup = form.hasAttribute("data-store-pickup");
       const statusLabel = data.shippingStatus === "Delivered" ? "delivered" : "in transit";
-      if (!window.confirm(`Save this order as ${statusLabel} and email the customer its tracking number?`)) return;
+      if (!window.confirm(pickup ? (data.fulfillmentStatus === "Fulfilled" ? "Confirm the customer has collected this order?" : "Mark this order ready for pickup? Contact the customer to arrange collection.") : `Save this order as ${statusLabel} and email the customer its tracking number?`)) return;
       submit.disabled = true;
-      if (message) message.textContent = "Saving dispatch and preparing customer email...";
+      if (message) message.textContent = pickup ? "Saving pickup status..." : "Saving dispatch and preparing customer email...";
       try {
         const result = await adminStore.updateOrderOperation(data);
         const updated = await adminStore.orderDetail(order.id);
         await adminStore.refreshOrders();
+        if (pickup) {
+          await renderAdminOrderDetail(updated, "Pickup status saved.", "success");
+          return;
+        }
         const notification = result.notification || {};
         const notificationMessage = notification.delivered || notification.reason === "already-delivered"
           ? "Dispatch saved and shipping email sent to the customer."
@@ -3440,7 +3470,7 @@ function bindEvents() {
     };
     const shippingMethod = String(formData.get("shippingMethod") || "");
     const selectedRegion = indonesiaRegionByCode.get(String(formData.get("shippingCity") || ""));
-    const shippingAddress = {
+    const shippingAddress = shippingMethod === "Store Pickup" ? {} : {
       recipient: formData.get("shippingRecipient"),
       phone: formData.get("shippingPhone"),
       address1: formData.get("shippingAddress1"),
@@ -3689,20 +3719,24 @@ function bindEvents() {
     const pickup = shippingMethod?.value === "Store Pickup";
     const manual = shippingMethod?.value === "GoSend Manual";
     const submit = document.querySelector("[data-checkout-submit]");
-    if (submit) submit.textContent = pickup ? "Place order and reserve stock" : manual ? "Request delivery quote" : "Continue to payment";
+    if (submit) submit.textContent = manual ? "Request delivery quote" : "Continue to payment";
+    document.querySelectorAll("[data-checkout-courier-field], [data-checkout-delivery-only]").forEach((field) => { field.hidden = pickup; });
+    const quoteTitle = checkoutQuote?.querySelector("strong");
+    if (quoteTitle) quoteTitle.textContent = pickup ? "Store Pickup" : "Shipping quote";
     document.querySelectorAll("[data-checkout-address-field]").forEach((field) => {
       field.hidden = pickup;
       field.querySelectorAll("input, select").forEach((input) => {
+        input.disabled = pickup;
         if (input.name && input.name !== "shippingAddress2" && input.name !== "shippingCountry") input.required = !pickup;
       });
     });
     if (checkoutServiceField) checkoutServiceField.hidden = shippingMethod?.value !== "JNE" || !state.checkoutShippingQuote?.options?.length;
     if (checkoutManualContact) checkoutManualContact.hidden = !manual;
     if (pickup) {
-      cartSummary().then(({ total }) => setCheckoutTotals(money.format(0), money.format(total)));
-      showCheckoutQuote("Store pickup does not add a delivery charge.", "success");
+      cartSummary().then(({ total }) => { if (shippingMethod.value === "Store Pickup") setCheckoutTotals(money.format(0), money.format(total)); });
+      showCheckoutQuote(`Pay online. No delivery charge. ${NIXP_ADDRESS}. ${PICKUP_INSTRUCTIONS}`, "success");
     } else if (manual) {
-      cartSummary().then(({ total }) => setCheckoutTotals("Manual quote", `${money.format(total)} + delivery`));
+      cartSummary().then(({ total }) => { if (shippingMethod.value === "GoSend Manual") setCheckoutTotals("Manual quote", `${money.format(total)} + delivery`); });
       showCheckoutQuote("GoSend delivery is confirmed manually for eligible Jakarta addresses before payment.", "manual");
     } else {
       if (!checkoutCity?.value) showCheckoutQuote("Enter your delivery address to view shipping options.");
@@ -3713,6 +3747,16 @@ function bindEvents() {
   shippingMethod?.addEventListener("change", () => {
     syncCheckoutProvince();
     syncCheckoutAddressRequirements();
+  });
+  let lastCourier = "JNE";
+  document.querySelector("[data-checkout-fulfillment]")?.addEventListener("change", (event) => {
+    if (event.currentTarget.value === "pickup") {
+      lastCourier = shippingMethod.value;
+      shippingMethod.value = "Store Pickup";
+    } else {
+      shippingMethod.value = lastCourier;
+    }
+    shippingMethod.dispatchEvent(new Event("change", { bubbles: true }));
   });
   checkoutShippingRetry?.addEventListener("click", requestCheckoutShippingQuote);
   checkoutCity?.addEventListener("change", syncCheckoutProvince);

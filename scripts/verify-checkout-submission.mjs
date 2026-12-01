@@ -60,6 +60,12 @@ assert.equal(fields.get("shippingAddress1"), "Test address");
 assert.equal(form.dataset.submitting, undefined);
 assert.equal(changes, 1);
 assert(messages.length >= 2);
+fields.set("shippingMethod", "Store Pickup");
+fields.set("shippingOption", "");
+await handler(event);
+assert.equal(payload.shippingMethod, "Store Pickup");
+assert.deepEqual(payload.shippingAddress, {}, "Pickup must not send a previous delivery address");
+assert.equal(payload.shippingQuoteToken, "");
 
 const drawerStart = source.indexOf("async function cartDrawer()");
 const drawerEnd = source.indexOf("async function searchOverlay()", drawerStart);

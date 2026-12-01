@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 import { renderPaymentReceipt } from "../api/_lib/paymentReceipt.js";
 
 const cover = "/public/assets/catalog-archive/nxp-2026-vnl-0081-arca-kick-iiii-bandcamp.jpg";
+const pickup = renderPaymentReceipt({ public_reference: "NXP-PICKUP-001", shipping_method: "Store Pickup", merchandise_total: 380000, shipping_address: { address1: "Stale delivery address" } });
+for (const body of [pickup.html, pickup.text]) {
+  assert.match(body, /wa\.me\/6282122876289\?text=[^"\s]*NXP-PICKUP-001/);
+  assert.match(body, /Please wait for NIXP/);
+  assert.match(body, /Aesthetic Pleasure Gallery/);
+  assert.doesNotMatch(body, /Stale delivery address/);
+}
 const receipt = renderPaymentReceipt({
   id: "order-example",
   public_reference: "NXP-ORDER-0001",
@@ -30,13 +37,14 @@ assert.match(receipt.html, new RegExp(`https://www\\.nix-p\\.com${cover.replace(
 assert.match(receipt.html, /Rp\s?365\.000/, "Receipt must display the verified total.");
 assert.match(receipt.html, /midtrans-verified-001/, "Receipt must include the payment reference.");
 assert.match(receipt.text, /Total paid/, "Receipt must include a plain-text fallback.");
+assert.doesNotMatch(receipt.html, /Contact store on WhatsApp/);
 assert.doesNotMatch(receipt.html, /https:\/\/example\.com/, "Receipt must not contain a placeholder link.");
 
 const [commerce, notifications] = await Promise.all([
   readFile(new URL("../api/_lib/commerce.js", import.meta.url), "utf8"),
   readFile(new URL("../api/_lib/emailNotifications.js", import.meta.url), "utf8")
 ]);
-assert.match(commerce, /products\(image\)/, "The existing order read must include the product image for the receipt.");
+assert.match(commerce, /products\((?:\w+,)*image(?:,\w+)*\)/, "The existing order read must include the product image for the receipt.");
 assert.doesNotMatch(notifications, /await receiptCatalogImages/, "Receipt rendering must not add an image lookup to the payment webhook path.");
 
 console.log("Payment receipt email contract passed.");

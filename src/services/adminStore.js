@@ -852,6 +852,7 @@ function normalizeCommerceOrder(row = {}) {
     email: customer.email || row.email || "",
     whatsapp: customer.whatsapp || row.whatsapp || "",
     channel: row.shipping_method ? `Website / ${row.shipping_method}` : row.channel || "Website",
+    shippingMethod: row.shipping_method || row.shippingMethod || "",
     orderClass: row.order_class || row.orderClass || "Customer",
     status: row.order_status || row.orderStatus || row.status || "Draft",
     orderStatus: row.order_status || row.orderStatus || row.status || "Draft",

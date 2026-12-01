@@ -1,3 +1,5 @@
+import { NIXP_ADDRESS, PICKUP_INSTRUCTIONS, pickupWhatsAppUrl } from "../../src/data/siteDetails.js";
+
 const SITE_ORIGIN = "https://www.nix-p.com";
 const EMAIL_FONT = "'Founders Grotesk Web','Helvetica Neue',Arial,sans-serif";
 
@@ -39,6 +41,7 @@ function receiptHtml({ reference, total, merchandise, shipping, discount, paymen
     <td style="width:50%;padding:0 12px 0 0;vertical-align:top;">
       <div style="font-family:${EMAIL_FONT};font-size:10px;font-weight:700;line-height:14px;text-transform:uppercase;letter-spacing:0;color:#747474;">Delivery</div>
       <div style="margin-top:7px;font-family:${EMAIL_FONT};font-size:13px;line-height:19px;color:#292929;">${delivery.lines.map(escapeHtml).join("<br>")}</div>
+      ${delivery.pickupUrl ? `<a href="${escapeHtml(delivery.pickupUrl)}">Contact store on WhatsApp</a>` : ""}
     </td>` : "";
 
   return `<!doctype html>
@@ -118,6 +121,7 @@ function receiptText({ reference, total, merchandise, shipping, discount, paymen
     "",
     `Customer: ${clean(customer.name) || "NIXP customer"}`,
     ...delivery.lines.map((line) => `Delivery: ${line}`),
+    delivery.pickupUrl ? `Contact store on WhatsApp: ${delivery.pickupUrl}` : "",
     "",
     "This receipt confirms a payment verified by Midtrans."
   ].filter(Boolean).join("\n");
@@ -144,6 +148,9 @@ function receiptLines(order, catalogImages) {
 }
 
 function shippingDetails(order) {
+  if ((order.shipping_method || order.shippingMethod) === "Store Pickup") {
+    return { lines: ["Store Pickup (Free)", NIXP_ADDRESS, PICKUP_INSTRUCTIONS], pickupUrl: pickupWhatsAppUrl(orderReference(order)) };
+  }
   const address = order.shipping_address && typeof order.shipping_address === "object"
     ? order.shipping_address
     : order.shippingAddress && typeof order.shippingAddress === "object" ? order.shippingAddress : {};

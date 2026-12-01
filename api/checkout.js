@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     const orderId = normalizeOrderId(body.orderId);
     const customer = normalizeCustomer(body.customer);
     const shippingMethod = normalizeShippingMethod(body.shippingMethod);
-    const shippingAddress = normalizeShippingAddress(body.shippingAddress);
+    const shippingAddress = shippingMethod === "Store Pickup" ? {} : normalizeShippingAddress(body.shippingAddress);
     validateCheckoutDetails(customer, shippingMethod, shippingAddress);
     const existingOrder = await getOrderRecord(orderId);
     const existingOrderAuthorized = existingOrder && hasCheckoutOrderAccess(req, body.orderAccessToken, existingOrder);
