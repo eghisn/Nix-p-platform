@@ -21,7 +21,7 @@ if (JSON.stringify(productArtistCreditNames(skudgeSanProper)) !== JSON.stringify
 }
 const expected = [...new Set(records.flatMap(productArtistCreditNames))].sort((left, right) => left.localeCompare(right));
 const html = await fs.readFile(path.join(root, "dist", "artists", "index.html"), "utf8");
-const actual = [...html.matchAll(/class="artist-row"[\s\S]*?<h2>(.*?)<\/h2>/g)].map((match) =>
+const actual = [...html.matchAll(/class="artist-directory-link"[^>]*>([^<]*)<\/a>/g)].map((match) =>
   match[1].replaceAll("&amp;", "&").replaceAll("&#039;", "'")
 );
 

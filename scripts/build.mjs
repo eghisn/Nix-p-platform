@@ -4,7 +4,7 @@ import { resolve, sep } from "node:path";
 import { build } from "esbuild";
 import sharp from "sharp";
 import { imageCreditMarkup } from "../src/components/imageCredit.js";
-import { productGrid, shell } from "../src/components/layout.js";
+import { artistDirectoryMarkup, productGrid, shell } from "../src/components/layout.js";
 import { apparelPageMarkup, catalogGridPageMarkup, publishingPageMarkup } from "../src/components/catalogPage.js";
 import { recordsPageMarkup } from "../src/components/recordsPage.js";
 import { artistCreditNames, productArtistCreditNames, canonicalLabelName } from "../src/data/catalogIdentity.js";
@@ -663,22 +663,6 @@ function artistDocument(artist) {
   });
 }
 
-function artistsIndexMarkup(artists) {
-  return `<section class="section artist-list">
-    ${artists
-      .map(
-        (artist) => `
-          <article class="artist-row">
-            <a href="/artists/${slugify(artist)}" data-link>
-              <h2>${escapeHtml(artist)}</h2>
-              <span>View products</span>
-            </a>
-          </article>
-        `
-      )
-      .join("")}
-  </section>`;
-}
 
 function productQuantity(product = {}) {
   if (Array.isArray(product.sizes) && product.sizes.length) {
@@ -731,7 +715,7 @@ for (const route of [...new Set(staticRoutes)]) {
             description: siteDescription,
             url: routeUrl,
             image: siteImage,
-            appMarkup: shell(artistsIndexMarkup(orderedArtistDirectory), "/artists", 0)
+            appMarkup: shell(artistDirectoryMarkup(orderedArtistDirectory), "/artists", 0)
             })
       : route === "labels" || labelEntry
         ? routeDocument({

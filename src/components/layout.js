@@ -304,6 +304,22 @@ function resolveInventoryArtist(artist, availableArtistNames) {
   return "";
 }
 
+export function artistDirectoryMarkup(artists) {
+  const groups = new Map();
+  for (const artist of artists) {
+    const initial = Array.from(artist.normalize("NFD").replace(/\p{Mark}/gu, "").toUpperCase())[0] || "#";
+    if (!groups.has(initial)) groups.set(initial, []);
+    groups.get(initial).push(artist);
+  }
+  return `<section class="artist-directory" aria-labelledby="artist-directory-title">
+    <div class="artist-directory-head"><h1 id="artist-directory-title">Artists</h1><span>${artists.length} ${artists.length === 1 ? "artist" : "artists"}</span></div>
+    <div class="artist-directory-grid">${Array.from(groups, ([initial, names]) => `
+      <section><h2>${escapeHtml(initial)}</h2><ul>${names.map(name =>
+        `<li><a class="artist-directory-link" href="/artists/${artistSlug(name)}" data-link>${escapeHtml(name)}</a></li>`
+      ).join("")}</ul></section>`).join("")}</div>
+  </section>`;
+}
+
 function artistSlug(value) {
   return String(value || "")
     .trim()

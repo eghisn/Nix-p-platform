@@ -21,8 +21,8 @@ const records = products.filter((product) => product.category === "Records");
 const artistCount = new Set(records.flatMap((product) => productArtistCreditNames(product).map(slugify))).size;
 
 const artistsHtml = await fs.readFile(path.join(root, "dist", "artists", "index.html"), "utf8");
-assert(artistsHtml.includes("artist-list"), "Artists must be generated as a static catalogue page.");
-assert(count(artistsHtml, 'class="artist-row"') === artistCount, "Static Artists page is not using the complete deployed artist revision.");
+assert(artistsHtml.includes('class="artist-directory-grid"'), "Artists must be generated as a static catalogue page.");
+assert(count(artistsHtml, 'class="artist-directory-link"') === artistCount, "Static Artists page is not using the complete deployed artist revision.");
 
 const recordsHtml = await fs.readFile(path.join(root, "dist", "records", "index.html"), "utf8");
 assert(count(recordsHtml, 'class="product-card ') === records.length, "Records page must preserve every public catalogue item.");

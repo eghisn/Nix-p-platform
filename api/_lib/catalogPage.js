@@ -3,7 +3,7 @@ import { imageCreditMarkup } from "../../src/components/imageCredit.js";
 import { requiresApparelSize, sizePickerMarkup } from "../../src/components/sizePicker.js";
 import { homeAppMarkup } from "../../src/components/homePage.js";
 import { join } from "node:path";
-import { productGrid, shell } from "../../src/components/layout.js";
+import { artistDirectoryMarkup, productGrid, shell } from "../../src/components/layout.js";
 import { artistCreditNames, productArtistCreditNames, artistIdentityKey, canonicalLabelName } from "../../src/data/catalogIdentity.js";
 import { publicCategoryPath, publicProductPath } from "../../src/data/publicUrls.js";
 import { productDisplayHeading } from "../../src/data/productDisplay.js";
@@ -144,7 +144,7 @@ async function renderArtistsIndexPage(res, store) {
     description: "Artists with releases available from NIXP.",
     canonicalUrl: `${ORIGIN}/artists`,
     image: `${ORIGIN}/public/nixp-logo.png`,
-    appMarkup: shell(`<section class="section artist-list">${artists.map((artist) => `<article class="artist-row"><a href="/artists/${slugify(artist)}" data-link><h2>${escapeHtml(artist)}</h2><span>View products</span></a></article>`).join("")}</section>`, "/artists", 0)
+    appMarkup: shell(artistDirectoryMarkup(artists), "/artists", 0)
   });
   res.statusCode = 200;
   res.setHeader("content-type", "text/html; charset=utf-8");

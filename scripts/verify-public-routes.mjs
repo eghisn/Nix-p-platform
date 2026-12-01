@@ -64,7 +64,7 @@ for (const route of paths) {
       throw new Error(`/labels rendered ${productLinks.length} View products links for ${publicLabels.length} public labels.`);
     }
   }
-  if (route === "/artists" && !body.includes("artist-list")) {
+  if (route === "/artists" && !body.includes('class="artist-directory-grid"')) {
     throw new Error("/artists did not return the deployed static artist directory.");
   }
   if (route.startsWith("/labels/") && !body.includes("product-grid")) {

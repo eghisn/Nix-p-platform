@@ -36,7 +36,7 @@ import { catalogService } from "./services/catalogService.js";
 import { checkoutMarketingAttribution, initializeAnalytics, syncCheckoutEntry, syncPaidPurchase, trackAnalytics, trackCurrentPageView, trackSuccessfulAddToCart } from "./services/analytics.js";
 import { commitCartAddition } from "./services/cartAddition.js";
 import { checkoutEventPayload } from "./services/checkoutEventPayload.js";
-import { pageHero, productGrid, shell, table } from "./components/layout.js";
+import { artistDirectoryMarkup, pageHero, productGrid, shell, table } from "./components/layout.js";
 import { apparelPageMarkup, catalogGridPageMarkup, publishingPageMarkup } from "./components/catalogPage.js";
 import { labelProductsPageMarkup, labelsPageMarkup } from "./components/labelsPage.js";
 import { NIXP_ADDRESS, PICKUP_INSTRUCTIONS, pickupWhatsAppUrl } from "./data/siteDetails.js";
@@ -744,23 +744,7 @@ function applyDynamicInlineStyles(root) {
 }
 
 async function artistsPage() {
-  const artists = await catalogService.listArtists();
-  return `
-    <section class="section artist-list">
-      ${artists
-        .map(
-          (artist) => `
-            <article class="artist-row">
-              <a href="/artists/${artistSlug(artist)}" data-link>
-                <h2>${artist}</h2>
-                <span>View products</span>
-              </a>
-            </article>
-          `
-        )
-        .join("")}
-    </section>
-  `;
+  return artistDirectoryMarkup(await catalogService.listArtists());
 }
 
 async function artistProductsPage(path) {
