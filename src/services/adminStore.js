@@ -1400,7 +1400,7 @@ export const adminStore = {
       id,
       sku: data.sku?.trim() || existing?.sku || id.toUpperCase(),
       title: data.title?.trim() || "Untitled Item",
-      artist: isProductCategory ? collection || fallbackMaker : data.artist?.trim() || fallbackMaker,
+      artist: data.artist?.trim() || existing?.artist || fallbackMaker,
       category,
       format: format || category || "Object",
       displayFormat: isProductCategory

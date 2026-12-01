@@ -1616,8 +1616,8 @@ async function adminProductsPage({ embedded = false } = {}) {
           ${input("sku", "SKU", product.sku || "", "NXP-2026-APP-0002")}
           ${input("title", "Title", product.title || "", "Item title")}
           ${select("category", "Category", ["Records", "Objects", "Apparel", "Publishing"], product.category || "Records")}
+          ${input("artist", "Artist", product.artist || "", "Artist / maker")}
           <div class="admin-record-fields" data-admin-record-fields ${productCategory === "Apparel" || productCategory === "Objects" ? "hidden" : ""}>
-            ${input("artist", "Artist", product.artist || "", "Artist / maker")}
             ${input("format", "Format", product.format || "", "Vinyl, CD, Book")}
             ${input("displayFormat", "Display format", product.displayFormat || "", "Vinyl 12&quot;")}
             <div data-admin-edition-field ${productCategory === "Records" ? "" : "hidden"}>
