@@ -2,22 +2,38 @@ import { shell } from "./layout.js";
 import { isRecentReleaseProduct, recentReleaseSortComparator } from "../data/homeCollections.js";
 import { publicProductPath } from "../data/publicUrls.js";
 import { apparelCardHeading } from "../data/productDisplay.js";
+import { apparelCollection } from "../data/apparelCategory.js";
 
 export function homeApparelMarkup(publicProducts = []) {
   const products = publicProducts.filter(product => product.category === "Apparel" && product.image && !product.image.includes("nixp-product-example"));
   if (!products.length) return "";
-  return `<section class="home-apparel" aria-labelledby="home-apparel-title">
-    <div class="home-apparel-heading"><h2 id="home-apparel-title">Apparel</h2><a href="/apparel" data-link>View all</a></div>
-    <div class="home-apparel-track" tabindex="0" role="region" aria-label="Apparel products">
-      ${products.map(product => {
-        const soldOut = productQuantity(product) <= 0;
-        const heading = apparelCardHeading(product);
-        return `<article class="home-apparel-item"><a href="${escapeHtml(publicProductPath(product))}" data-link data-product-link data-product-id="${escapeHtml(product.id)}">
-          <figure class="product-art slide-art ${soldOut ? "is-sold-out" : ""}"><img src="${escapeHtml(product.listingImage || product.image)}" alt="${escapeHtml(product.title)}" loading="lazy" />${soldOut ? '<span class="sold-out-label">Sold out</span>' : ""}</figure>
-          <div class="slide-caption"><strong>${escapeHtml(heading.heading)}</strong><em>${escapeHtml(heading.eyebrow)}</em></div>
-        </a></article>`;
-      }).join("")}
+  const groups = ["Nix Powell", "Music Merch"];
+  return `<section class="home-slider home-apparel" aria-label="Apparel collections">
+    <div class="home-collections" role="group" aria-label="Apparel collections">
+      ${groups.map((name, i) => `<button class="home-collection-button ${i === 0 ? "is-active" : ""}" type="button" data-home-apparel-filter="${name}" aria-pressed="${i === 0}">${name}</button>`).join("")}
     </div>
+    ${groups.map((name, i) => {
+      const items = products.filter(product => apparelCollection(product) === name);
+      return `<div class="home-apparel-carousel" data-home-apparel-carousel="${name}" ${i ? "hidden" : ""}>
+        ${items.length ? `<div class="slider-viewport" data-home-slider-viewport aria-roledescription="carousel" aria-label="${name} apparel">
+          <div class="slider-track" data-home-slider-track>
+            ${[...items, ...items].map(product => {
+              const soldOut = productQuantity(product) <= 0;
+              const heading = apparelCardHeading(product);
+              return `<article class="slide ${soldOut ? "is-sold-out" : ""}"><a href="${escapeHtml(publicProductPath(product))}" data-link data-product-link data-product-id="${escapeHtml(product.id)}">
+                <figure class="product-art slide-art ${soldOut ? "is-sold-out" : ""}"><img src="${escapeHtml(product.listingImage || product.image)}" alt="${escapeHtml(product.title)}" loading="lazy" />${soldOut ? '<span class="sold-out-label">Sold out</span>' : ""}</figure>
+                <div class="slide-caption"><strong>${escapeHtml(heading.heading)}</strong><em>${escapeHtml(heading.eyebrow)}</em></div>
+              </a></article>`;
+            }).join("")}
+          </div>
+        </div>
+        <div class="slider-scrollbar" aria-label="${name} navigation">
+          <button class="slider-scroll-button" type="button" aria-label="Previous apparel items" data-home-slider-previous>&larr;</button>
+          <div class="slider-scroll-rail" data-home-slider-control role="slider" aria-label="Browse apparel" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" tabindex="0"><span class="slider-scroll-thumb" data-home-slider-thumb></span></div>
+          <button class="slider-scroll-button" type="button" aria-label="Next apparel items" data-home-slider-next>&rarr;</button>
+        </div>` : '<div class="home-slider-empty">No items available.</div>'}
+      </div>`;
+    }).join("")}
   </section>`;
 }
 

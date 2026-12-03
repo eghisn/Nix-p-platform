@@ -46,6 +46,7 @@ import { LEGACY_VINYL_SIZE_BY_SKU, VINYL_SIZES, isVinylRecord, normalizeVinylSiz
 const app = document.querySelector("#app");
 const CHECKOUT_SESSION_STORAGE_KEY = "nixp-checkout-session";
 let homeSliderCleanup = null;
+let homeApparelSliderCleanup = null;
 let adminOrdersRefreshTimer = null;
 let adminOrdersVisibilityHandler = null;
 let priceCache = { expiresAt: 0, prices: new Map() };
@@ -3184,7 +3185,24 @@ function bindProductImageFallbacks(root) {
 
 function bindEvents() {
   activateDeferredProductCards();
-  bindHomeSlider();
+  homeSliderCleanup?.();
+  homeApparelSliderCleanup?.();
+  homeSliderCleanup = bindHomeSlider(document.querySelector(".home-slider:not(.home-apparel)"));
+  const apparel = document.querySelector(".home-apparel");
+  if (apparel) {
+    const activate = (name) => {
+      homeApparelSliderCleanup?.();
+      apparel.querySelectorAll("[data-home-apparel-carousel]").forEach(section => { section.hidden = section.dataset.homeApparelCarousel !== name; });
+      apparel.querySelectorAll("[data-home-apparel-filter]").forEach(button => {
+        const selected = button.dataset.homeApparelFilter === name;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      homeApparelSliderCleanup = bindHomeSlider([...apparel.querySelectorAll("[data-home-apparel-carousel]")].find(section => !section.hidden));
+    };
+    apparel.querySelectorAll("[data-home-apparel-filter]").forEach(button => button.addEventListener("click", () => activate(button.dataset.homeApparelFilter)));
+    activate("Nix Powell");
+  }
   const orderDialog = document.querySelector("[data-admin-order-dialog]");
   orderDialog?.querySelector("[data-admin-order-close]")?.addEventListener("click", () => orderDialog.close());
   orderDialog?.addEventListener("close", () => {
@@ -4530,16 +4548,14 @@ function setCartOpen(isOpen) {
   document.querySelector("[data-cart-overlay]")?.classList.toggle("is-open", isOpen);
 }
 
-function bindHomeSlider() {
-  homeSliderCleanup?.();
-  homeSliderCleanup = null;
-
-  const viewport = document.querySelector("[data-home-slider-viewport]");
-  const track = document.querySelector("[data-home-slider-track]");
-  const controlRail = document.querySelector("[data-home-slider-control]");
-  const controlThumb = document.querySelector("[data-home-slider-thumb]");
-  const previousButton = document.querySelector("[data-home-slider-previous]");
-  const nextButton = document.querySelector("[data-home-slider-next]");
+function bindHomeSlider(root) {
+  if (!root) return null;
+  const viewport = root.querySelector("[data-home-slider-viewport]");
+  const track = root.querySelector("[data-home-slider-track]");
+  const controlRail = root.querySelector("[data-home-slider-control]");
+  const controlThumb = root.querySelector("[data-home-slider-thumb]");
+  const previousButton = root.querySelector("[data-home-slider-previous]");
+  const nextButton = root.querySelector("[data-home-slider-next]");
   if (!viewport || !track) return;
 
   let frameId = 0;
@@ -4766,7 +4782,7 @@ function bindHomeSlider() {
   renderControl();
   frameId = requestAnimationFrame(tick);
 
-  homeSliderCleanup = () => {
+  return () => {
     cancelAnimationFrame(frameId);
     window.clearTimeout(touchResetTimer);
     viewport.removeEventListener("pointerdown", onPointerDown);
