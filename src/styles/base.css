@@ -869,6 +869,18 @@ html {
   animation-timing-function: ease-out;
 }
 
+.home-apparel { padding: 36px var(--page-pad) 48px; border-top: 1px solid var(--line); }
+body:has(.home-apparel) { padding-bottom: 0; }
+body:has(.home-apparel) .site-footer-home { position: static; }
+body:has(.home-apparel) .cookie-consent { bottom: 18px; }
+.home-apparel-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+.home-apparel-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.home-apparel-heading a { font-size: 12px; text-transform: uppercase; text-decoration: underline; }
+.home-apparel-track { display: flex; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 16px; }
+.home-apparel-item { flex: 0 0 clamp(190px, 23%, 310px); min-width: 0; scroll-snap-align: start; }
+.home-apparel-track:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 700px) { .home-apparel-item { flex-basis: 68%; } }
+
 .home-collections {
   display: flex;
   flex-wrap: wrap;

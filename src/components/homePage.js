@@ -1,6 +1,25 @@
 import { shell } from "./layout.js";
 import { isRecentReleaseProduct, recentReleaseSortComparator } from "../data/homeCollections.js";
 import { publicProductPath } from "../data/publicUrls.js";
+import { apparelCardHeading } from "../data/productDisplay.js";
+
+export function homeApparelMarkup(publicProducts = []) {
+  const products = publicProducts.filter(product => product.category === "Apparel" && product.image && !product.image.includes("nixp-product-example"));
+  if (!products.length) return "";
+  return `<section class="home-apparel" aria-labelledby="home-apparel-title">
+    <div class="home-apparel-heading"><h2 id="home-apparel-title">Apparel</h2><a href="/apparel" data-link>View all</a></div>
+    <div class="home-apparel-track" tabindex="0" role="region" aria-label="Apparel products">
+      ${products.map(product => {
+        const soldOut = productQuantity(product) <= 0;
+        const heading = apparelCardHeading(product);
+        return `<article class="home-apparel-item"><a href="${escapeHtml(publicProductPath(product))}" data-link data-product-link data-product-id="${escapeHtml(product.id)}">
+          <figure class="product-art slide-art ${soldOut ? "is-sold-out" : ""}"><img src="${escapeHtml(product.listingImage || product.image)}" alt="${escapeHtml(product.title)}" loading="lazy" />${soldOut ? '<span class="sold-out-label">Sold out</span>' : ""}</figure>
+          <div class="slide-caption"><strong>${escapeHtml(heading.heading)}</strong><em>${escapeHtml(heading.eyebrow)}</em></div>
+        </a></article>`;
+      }).join("")}
+    </div>
+  </section>`;
+}
 
 export function homeAppMarkup(publicProducts = []) {
   const products = publicProducts
@@ -49,7 +68,7 @@ export function homeAppMarkup(publicProducts = []) {
         <div class="slider-scroll-rail" data-home-slider-control role="slider" aria-label="Browse catalogue" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" tabindex="0"><span class="slider-scroll-thumb" data-home-slider-thumb></span></div>
         <button class="slider-scroll-button" type="button" aria-label="Next catalogue items" data-home-slider-next>&rarr;</button>
       </div>
-    </section>`;
+    </section>${homeApparelMarkup(publicProducts)}`;
   return shell(content, "/", 0);
 }
 

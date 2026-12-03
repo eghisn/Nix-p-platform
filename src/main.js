@@ -37,6 +37,7 @@ import { checkoutMarketingAttribution, initializeAnalytics, syncCheckoutEntry, s
 import { commitCartAddition } from "./services/cartAddition.js";
 import { checkoutEventPayload } from "./services/checkoutEventPayload.js";
 import { artistDirectoryMarkup, pageHero, productGrid, shell, table } from "./components/layout.js";
+import { homeApparelMarkup } from "./components/homePage.js";
 import { apparelPageMarkup, catalogGridPageMarkup, publishingPageMarkup } from "./components/catalogPage.js";
 import { labelProductsPageMarkup, labelsPageMarkup } from "./components/labelsPage.js";
 import { NIXP_ADDRESS, PICKUP_INSTRUCTIONS, pickupWhatsAppUrl } from "./data/siteDetails.js";
@@ -550,6 +551,7 @@ async function homePage() {
           : ""
       }
     </section>
+    ${homeApparelMarkup(products)}
   `;
 }
 
