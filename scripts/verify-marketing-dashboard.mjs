@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { buildContentPlanDashboard, buildRollupMarketingDashboard } from "../api/_lib/marketingDashboard.js";
 import { normalizeAnalyticsEvent, sameOriginAnalyticsRequest } from "../api/_lib/analytics.js";
 import { normalizeMarketingAttribution } from "../api/_lib/marketingAttribution.js";
+import { attachOrderMarketingAttribution } from "../api/_lib/orderMarketingAttribution.js";
 
 const dashboard = buildRollupMarketingDashboard({
   days: 7,
@@ -100,6 +101,11 @@ assert.equal(sameOriginAnalyticsRequest({ headers: { origin: "https://www.nix-p.
 assert.equal(sameOriginAnalyticsRequest({ headers: { host: "www.nix-p.com", "x-forwarded-proto": "https" } }), false);
 assert.equal(sameOriginAnalyticsRequest({ headers: { origin: "https://attacker.example", host: "www.nix-p.com", "x-forwarded-proto": "https", "sec-fetch-site": "cross-site" } }), false);
 assert.deepEqual(normalizeMarketingAttribution({ source: "l.instagram.com", medium: "SOCIAL", campaign: "AUGUST-LAUNCH" }), { source: "instagram", medium: "social", campaign: "august-launch", term: "", content: "", sessionId: "" });
+for (const missing of [null, undefined, false, "", [], 42]) {
+  assert.deepEqual(normalizeMarketingAttribution(missing), { source: "direct", medium: "", campaign: "", term: "", content: "", sessionId: "" });
+  assert.deepEqual(await attachOrderMarketingAttribution("test-order", missing), { captured: false, reason: "no-consented-session" });
+}
+assert.equal(normalizeMarketingAttribution({ source: "instagram", sessionId: "69cf3407-7509-414e-80f8-5073812ef2d4" }).sessionId, "69cf3407-7509-414e-80f8-5073812ef2d4");
 assert.equal(normalizeMarketingAttribution({ source: "www.nix-p.com" }).source, "direct", "Internal navigation must never become a marketing source.");
 
 console.log("Marketing dashboard rollup aggregation verified.");

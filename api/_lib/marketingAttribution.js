@@ -45,6 +45,7 @@ export function normalizeMarketingSource(value) {
 }
 
 export function normalizeMarketingAttribution(value = {}) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) value = {};
   const source = normalizeMarketingSource(value.source);
   return {
     source,
