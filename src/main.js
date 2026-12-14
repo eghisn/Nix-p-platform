@@ -1575,8 +1575,8 @@ function adminResearchReferencesMarkup(product) {
   return links.length ? `<p class="admin-research-references">Research references: ${links.join(" / ")}</p>` : "";
 }
 
-async function adminProductsPage({ embedded = false } = {}) {
-  const products = await catalogService.listAllProducts();
+async function adminProductsPage({ embedded = false, formOnly = false } = {}) {
+  const products = formOnly ? adminStore.listProducts({ includeDrafts: true }) : await catalogService.listAllProducts();
   const editing = state.adminEditingProductId
     ? products.find((product) => product.id === state.adminEditingProductId)
     : null;
@@ -1590,6 +1590,7 @@ async function adminProductsPage({ embedded = false } = {}) {
     ${embedded ? "" : adminHero("Products", "Create product drafts, upload images, publish items, and keep the storefront clean.")}
     <div class="admin-workspace">
       <form class="admin-panel admin-product-form" data-admin-product-form>
+        ${editing ? `<input type="hidden" name="expectedEditRevision" value="${escapeAttr(product.editRevision || 1)}" />` : ""}
         <div class="admin-panel-head">
           <h2>${editing ? "Edit product" : "New product"}</h2>
           <div class="admin-panel-actions">
@@ -1682,7 +1683,7 @@ async function adminProductsPage({ embedded = false } = {}) {
         </div>
       </form>
 
-      ${adminProductsCatalogMarkup(products)}
+      ${formOnly ? "" : adminProductsCatalogMarkup(products)}
     </div>
   `;
 }
@@ -3850,151 +3851,8 @@ function bindEvents() {
     }
   });
 
-  document.querySelector("[data-admin-new-product]")?.addEventListener("click", () => {
-    state.adminEditingProductId = null;
-    state.adminNotice = "";
-    state.adminNoticeTone = "";
-    render({ preserveScroll: true });
-  });
-
   bindAdminListControls();
-
-  document.querySelector("[data-admin-product-form] select[name='category']")?.addEventListener("change", (event) => {
-    const form = event.currentTarget.closest("[data-admin-product-form]");
-    const isProductCategory = event.currentTarget.value === "Apparel" || event.currentTarget.value === "Objects";
-    const isRecord = event.currentTarget.value === "Records";
-    const isApparel = event.currentTarget.value === "Apparel";
-    form.querySelector("[data-admin-record-fields]").hidden = isProductCategory;
-    form.querySelector("[data-admin-product-fields]").hidden = !isProductCategory;
-    form.querySelector("[data-admin-object-fields]").hidden = event.currentTarget.value !== "Objects";
-    form.querySelector("[data-admin-apparel-field]").hidden = event.currentTarget.value !== "Apparel";
-    form.querySelector("[data-admin-edition-field]").hidden = !isRecord;
-    form.querySelector("[data-admin-vinyl-size-field]").hidden = !isVinylRecord({ category: event.currentTarget.value, format: form.elements.format.value });
-    syncAdminConditionFields(form);
-    form.querySelector("[data-admin-apparel-condition-fields]").hidden = !isApparel;
-    form.querySelector("[data-admin-used-condition-fields]").hidden =
-      !needsRecordConditionDetails({ category: isRecord ? "Records" : "", condition: form.elements.condition.value });
-    form.querySelectorAll("[data-admin-record-editorial-field]").forEach((field) => {
-      field.hidden = !isRecord;
-    });
-    if (isProductCategory) {
-      form.elements.artist.value ||= event.currentTarget.value === "Objects" ? "NIXP Objects" : "NIXP Apparel";
-      form.elements.format.value = event.currentTarget.value.replace(/s$/, "");
-      form.elements.displayFormat.value = "";
-    }
-  });
-
-  document.querySelector("[data-admin-vinyl-backfill]")?.addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    state.adminNotice = "Applying verified legacy vinyl sizes...";
-    state.adminNoticeTone = "";
-    render({ preserveScroll: true });
-    try {
-      const response = await fetch("/api/admin/store?commerceAction=vinyl-size-backfill", {
-        method: "POST",
-        headers: { accept: "application/json" }
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Legacy vinyl sizes could not be saved.");
-      state.adminNotice = result.message || "Legacy vinyl sizes saved.";
-      state.adminNoticeTone = "success";
-      await catalogService.refresh({ includeDrafts: true });
-    } catch (error) {
-      state.adminNotice = error instanceof Error ? error.message : "Legacy vinyl sizes could not be saved.";
-      state.adminNoticeTone = "error";
-    }
-    render({ preserveScroll: true });
-  });
-
-  document.querySelector("[data-admin-product-form] input[name='format']")?.addEventListener("input", (event) => {
-    const form = event.currentTarget.closest("[data-admin-product-form]");
-    const visible = isVinylRecord({ category: form.elements.category.value, format: event.currentTarget.value });
-    form.querySelector("[data-admin-vinyl-size-field]").hidden = !visible;
-    if (!visible) form.elements.vinylSize.value = "";
-  });
-
-  document.querySelector("[data-admin-product-form]")?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const submitButton = form.querySelector('button[type="submit"]');
-    const wasEditing = Boolean(state.adminEditingProductId);
-    submitButton.disabled = true;
-    setFormMessage(form, "Saving product...");
-    try {
-      const data = Object.fromEntries(new FormData(form).entries());
-      data.apparelMeasurements = Object.fromEntries(
-        APPAREL_MEASUREMENT_FIELDS.map(([key]) => {
-          const fieldName = `apparelMeasurement${key[0].toUpperCase()}${key.slice(1)}`;
-          return [key, String(data[fieldName] || "").trim()];
-        }).filter(([, value]) => value)
-      );
-      const existing = state.adminEditingProductId
-        ? await catalogService.getProduct(state.adminEditingProductId, { includeDrafts: true })
-        : {};
-      const baseGallery = productImages({
-        ...existing,
-        image: data.image?.trim() || existing?.image
-      });
-      const gallery = await uploadGallerySlots(form, { ...data, images: baseGallery });
-      if (gallery.length) {
-        data.images = gallery;
-        data.image = gallery[0];
-      }
-      setFormMessage(form, "Publishing saved product...");
-      const result = await adminStore.saveProductAndPublish(data);
-      state.adminEditingProductId = wasEditing ? result.product.id : null;
-      const sha = result.deployment?.github?.commitSha ? ` / commit ${result.deployment.github.commitSha.slice(0, 7)}` : "";
-      const financeSyncNote = result.financeSync?.synced === false
-        ? ` Finance inventory sync is ${result.financeSync.pending ? "pending and will retry automatically" : "not complete yet"}${result.financeSync.message ? `: ${result.financeSync.message}` : "."}`
-        : "";
-      if (result.savedOnly) {
-        state.adminNotice = wasEditing
-          ? `Product updated in the protected Admin catalog. It remains private or draft, so nothing was sent to the public site.${financeSyncNote}`
-          : `Product saved in the protected Admin catalog. Ready for a new product.${financeSyncNote}`;
-        state.adminNoticeTone = result.financeSync?.synced === false ? "warning" : "success";
-      } else if (result.publicConfirmed) {
-        state.adminNotice = result.publicAction === "unpublish"
-          ? `Product saved and confirmed removed from the public site${sha}.${financeSyncNote}`
-          : `${wasEditing ? "Product updated" : "Product saved"} and confirmed live on the public site${sha}.${financeSyncNote}`;
-        state.adminNoticeTone = result.financeSync?.synced === false ? "warning" : "success";
-      } else if (result.deploymentError) {
-        state.adminNotice = `Product saved safely in Admin, but public deployment is pending: ${result.deploymentError}${financeSyncNote}`;
-        state.adminNoticeTone = "warning";
-      } else {
-        state.adminNotice = `Product saved and committed${sha}. Vercel is still publishing it; do not save it again.${financeSyncNote}`;
-        state.adminNoticeTone = "warning";
-      }
-      await render({ preserveScroll: true });
-    } catch (error) {
-      state.adminNotice = error instanceof Error ? error.message : "Could not save product.";
-      state.adminNoticeTone = "error";
-      setFormMessage(form, state.adminNotice, "error");
-      submitButton.disabled = false;
-    }
-  });
-
-  const listingModeSelect = document.querySelector("[data-admin-product-form] select[name='listingMode']");
-  const syncOfferOnlyFields = (select) => {
-    const form = select.closest("[data-admin-product-form]");
-    const offerOnly = select.value === "Private Collection / Offer Only";
-    const offerField = form.querySelector("[data-admin-offer-field]");
-    const priceField = form.elements.price;
-    if (offerField) offerField.hidden = !offerOnly;
-    if (priceField) {
-      priceField.disabled = offerOnly;
-      if (offerOnly) priceField.value = "";
-    }
-  };
-  listingModeSelect?.addEventListener("change", (event) => syncOfferOnlyFields(event.currentTarget));
-  if (listingModeSelect) syncOfferOnlyFields(listingModeSelect);
-
-  document.querySelector("[data-admin-product-form] select[name='condition']")?.addEventListener("change", (event) => {
-    const form = event.currentTarget.closest("[data-admin-product-form]");
-    const isRecord = form.elements.category.value === "Records";
-    form.querySelector("[data-admin-used-condition-fields]").hidden =
-      !needsRecordConditionDetails({ category: isRecord ? "Records" : "", condition: event.currentTarget.value });
-  });
+  bindAdminProductForm();
 
   document.querySelector("[data-admin-deploy-form]")?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -4378,13 +4236,181 @@ function bindEvents() {
   });
 }
 
+function bindAdminProductForm() {
+  document.querySelector("[data-admin-new-product]")?.addEventListener("click", () => {
+    state.adminEditingProductId = null;
+    state.adminNotice = "";
+    state.adminNoticeTone = "";
+    render({ preserveScroll: true });
+  });
+
+  document.querySelector("[data-admin-product-form] select[name='category']")?.addEventListener("change", (event) => {
+    const form = event.currentTarget.closest("[data-admin-product-form]");
+    const isProductCategory = event.currentTarget.value === "Apparel" || event.currentTarget.value === "Objects";
+    const isRecord = event.currentTarget.value === "Records";
+    const isApparel = event.currentTarget.value === "Apparel";
+    form.querySelector("[data-admin-record-fields]").hidden = isProductCategory;
+    form.querySelector("[data-admin-product-fields]").hidden = !isProductCategory;
+    form.querySelector("[data-admin-object-fields]").hidden = event.currentTarget.value !== "Objects";
+    form.querySelector("[data-admin-apparel-field]").hidden = event.currentTarget.value !== "Apparel";
+    form.querySelector("[data-admin-edition-field]").hidden = !isRecord;
+    form.querySelector("[data-admin-vinyl-size-field]").hidden = !isVinylRecord({ category: event.currentTarget.value, format: form.elements.format.value });
+    syncAdminConditionFields(form);
+    form.querySelector("[data-admin-apparel-condition-fields]").hidden = !isApparel;
+    form.querySelector("[data-admin-used-condition-fields]").hidden =
+      !needsRecordConditionDetails({ category: isRecord ? "Records" : "", condition: form.elements.condition.value });
+    form.querySelectorAll("[data-admin-record-editorial-field]").forEach((field) => {
+      field.hidden = !isRecord;
+    });
+    if (isProductCategory) {
+      form.elements.artist.value ||= event.currentTarget.value === "Objects" ? "NIXP Objects" : "NIXP Apparel";
+      form.elements.format.value = event.currentTarget.value.replace(/s$/, "");
+      form.elements.displayFormat.value = "";
+    }
+  });
+
+  document.querySelector("[data-admin-vinyl-backfill]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    state.adminNotice = "Applying verified legacy vinyl sizes...";
+    state.adminNoticeTone = "";
+    render({ preserveScroll: true });
+    try {
+      const response = await fetch("/api/admin/store?commerceAction=vinyl-size-backfill", {
+        method: "POST",
+        headers: { accept: "application/json" }
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Legacy vinyl sizes could not be saved.");
+      state.adminNotice = result.message || "Legacy vinyl sizes saved.";
+      state.adminNoticeTone = "success";
+      await catalogService.refresh({ includeDrafts: true });
+    } catch (error) {
+      state.adminNotice = error instanceof Error ? error.message : "Legacy vinyl sizes could not be saved.";
+      state.adminNoticeTone = "error";
+    }
+    render({ preserveScroll: true });
+  });
+
+  document.querySelector("[data-admin-product-form] input[name='format']")?.addEventListener("input", (event) => {
+    const form = event.currentTarget.closest("[data-admin-product-form]");
+    const visible = isVinylRecord({ category: form.elements.category.value, format: event.currentTarget.value });
+    form.querySelector("[data-admin-vinyl-size-field]").hidden = !visible;
+    if (!visible) form.elements.vinylSize.value = "";
+  });
+
+  document.querySelector("[data-admin-product-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('button[type="submit"]');
+    const wasEditing = Boolean(state.adminEditingProductId);
+    submitButton.disabled = true;
+    setFormMessage(form, "Saving product...");
+    try {
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.apparelMeasurements = Object.fromEntries(
+        APPAREL_MEASUREMENT_FIELDS.map(([key]) => {
+          const fieldName = `apparelMeasurement${key[0].toUpperCase()}${key.slice(1)}`;
+          return [key, String(data[fieldName] || "").trim()];
+        }).filter(([, value]) => value)
+      );
+      const existing = state.adminEditingProductId
+        ? await catalogService.getProduct(state.adminEditingProductId, { includeDrafts: true })
+        : {};
+      if (wasEditing && (!existing || Number(existing.editRevision || 1) !== Number(data.expectedEditRevision))) {
+        throw new Error("This product changed since you opened it. Refresh the editor and review the latest version before saving.");
+      }
+      const baseGallery = productImages({
+        ...existing,
+        image: data.image?.trim() || existing?.image
+      });
+      const gallery = await uploadGallerySlots(form, { ...data, images: baseGallery });
+      if (gallery.length) {
+        data.images = gallery;
+        data.image = gallery[0];
+      }
+      setFormMessage(form, "Publishing saved product...");
+      const result = await adminStore.saveProductAndPublish(data);
+      state.adminEditingProductId = wasEditing ? result.product.id : null;
+      const sha = result.deployment?.github?.commitSha ? ` / commit ${result.deployment.github.commitSha.slice(0, 7)}` : "";
+      const financeSyncNote = result.financeSync?.synced === false
+        ? ` Finance inventory sync is ${result.financeSync.pending ? "pending and will retry automatically" : "not complete yet"}${result.financeSync.message ? `: ${result.financeSync.message}` : "."}`
+        : "";
+      if (result.savedOnly) {
+        state.adminNotice = wasEditing
+          ? `Product updated in the protected Admin catalog. It remains private or draft, so nothing was sent to the public site.${financeSyncNote}`
+          : `Product saved in the protected Admin catalog. Ready for a new product.${financeSyncNote}`;
+        state.adminNoticeTone = result.financeSync?.synced === false ? "warning" : "success";
+      } else if (result.publicConfirmed) {
+        state.adminNotice = result.publicAction === "unpublish"
+          ? `Product saved and confirmed removed from the public site${sha}.${financeSyncNote}`
+          : `${wasEditing ? "Product updated" : "Product saved"} and confirmed live on the public site${sha}.${financeSyncNote}`;
+        state.adminNoticeTone = result.financeSync?.synced === false ? "warning" : "success";
+      } else if (result.deploymentError) {
+        state.adminNotice = `Product saved safely in Admin, but public deployment is pending: ${result.deploymentError}${financeSyncNote}`;
+        state.adminNoticeTone = "warning";
+      } else {
+        state.adminNotice = `Product saved and committed${sha}. Vercel is still publishing it; do not save it again.${financeSyncNote}`;
+        state.adminNoticeTone = "warning";
+      }
+      await render({ preserveScroll: true });
+    } catch (error) {
+      state.adminNotice = error instanceof Error ? error.message : "Could not save product.";
+      state.adminNoticeTone = "error";
+      setFormMessage(form, state.adminNotice, "error");
+      submitButton.disabled = false;
+    }
+  });
+
+  const listingModeSelect = document.querySelector("[data-admin-product-form] select[name='listingMode']");
+  const syncOfferOnlyFields = (select) => {
+    const form = select.closest("[data-admin-product-form]");
+    const offerOnly = select.value === "Private Collection / Offer Only";
+    const offerField = form.querySelector("[data-admin-offer-field]");
+    const priceField = form.elements.price;
+    if (offerField) offerField.hidden = !offerOnly;
+    if (priceField) {
+      priceField.disabled = offerOnly;
+      if (offerOnly) priceField.value = "";
+    }
+  };
+  listingModeSelect?.addEventListener("change", (event) => syncOfferOnlyFields(event.currentTarget));
+  if (listingModeSelect) syncOfferOnlyFields(listingModeSelect);
+
+  document.querySelector("[data-admin-product-form] select[name='condition']")?.addEventListener("change", (event) => {
+    const form = event.currentTarget.closest("[data-admin-product-form]");
+    const isRecord = form.elements.category.value === "Records";
+    form.querySelector("[data-admin-used-condition-fields]").hidden =
+      !needsRecordConditionDetails({ category: isRecord ? "Records" : "", condition: event.currentTarget.value });
+  });
+}
+
+let adminEditRequest = 0;
+async function refreshAdminProductForm() {
+  const current = document.querySelector("[data-admin-product-form]");
+  if (!current) return false;
+  const request = ++adminEditRequest;
+  const markup = await adminProductsPage({ embedded: true, formOnly: true });
+  if (request !== adminEditRequest || !current.isConnected) return false;
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = markup;
+  const next = wrapper.querySelector("[data-admin-product-form]");
+  if (!next) return false;
+  current.replaceWith(next);
+  bindAdminProductForm();
+  bindDeferredProductCardInteractions(next);
+  return true;
+}
+
 function bindAdminListControls(root = document) {
   root.querySelectorAll("[data-admin-edit-product]").forEach((button) => {
     button.addEventListener("click", async () => {
       const focusDescription = button.dataset.focusDescription === "true";
+      const currentForm = document.querySelector("[data-admin-product-form]");
+      if (currentForm?.querySelector('button[type="submit"]')?.disabled) return;
       state.adminEditingProductId = button.dataset.adminEditProduct;
       if (!focusDescription) window.scrollTo({ top: 0, behavior: "auto" });
-      await render();
+      if (!await refreshAdminProductForm()) return;
       if (focusDescription) {
         const description = document.querySelector('[data-admin-product-form] textarea[name="description"]');
         description?.scrollIntoView({ block: "center", behavior: "auto" });

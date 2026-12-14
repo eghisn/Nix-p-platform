@@ -83,6 +83,10 @@ assert.equal(
 
 const adminStoreSource = await readFile(new URL("../src/services/adminStore.js", import.meta.url), "utf8");
 const adminUiSource = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+assert.match(adminUiSource, /formOnly \? adminStore\.listProducts\(\{ includeDrafts: true \}\)/, "Editing a product must use the current editor snapshot.");
+assert.match(adminUiSource, /await refreshAdminProductForm\(\)/, "Edit must refresh the product form without rerendering the workspace.");
+assert.match(adminUiSource, /name="expectedEditRevision"/, "The edit form must retain the revision it displayed.");
+assert.match(adminStoreSource, /data\.expectedEditRevision === undefined \? existing\?\.editRevision \|\| 0 : Number\(data\.expectedEditRevision\)/, "Saving must use the revision displayed in the edit form.");
 assert.match(adminUiSource, /Array\.isArray\(product\.researchSources\)/, "Admin source links must read flattened research data.");
 assert.match(adminUiSource, /product\.metadataSourceUrl \|\| raw\.metadataSourceUrl/);
 const saveProductSource = adminStoreSource.slice(

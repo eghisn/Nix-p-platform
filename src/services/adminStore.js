@@ -1491,7 +1491,8 @@ export const adminStore = {
       visibility: data.visibility || "Public",
       updatedAt: today()
     });
-    const payload = await persistProduct(product, { expectedRevision: existing?.editRevision || 0 });
+    const expectedRevision = data.expectedEditRevision === undefined ? existing?.editRevision || 0 : Number(data.expectedEditRevision);
+    const payload = await persistProduct(product, { expectedRevision });
     const savedProduct = payload.product || product;
     Object.defineProperty(savedProduct, "financeSync", {
       value: payload.financeSync || {
