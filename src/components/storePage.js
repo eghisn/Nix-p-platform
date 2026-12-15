@@ -1,8 +1,7 @@
 import { NIXP_ADDRESS } from "../data/siteDetails.js";
 
 export function storePageMarkup() {
-  return `<section class="store-page" aria-labelledby="store-title">
-    <div class="store-page-heading"><h1 id="store-title">Store</h1></div>
+  return `<section class="store-page" aria-label="Store">
     <div class="store-gallery">
       <img class="store-gallery-lead" src="/public/store/listening-room.webp" alt="NIXP listening room and record collection" width="2000" height="2500" fetchpriority="high" />
       <img src="/public/store/records.webp" alt="Records on display at NIXP" width="2000" height="2500" loading="lazy" />
