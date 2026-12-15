@@ -675,7 +675,7 @@ img {
   line-height: 1.5;
 }
 
-.store-info h2 { margin: 0; font-size: 13px; text-transform: uppercase; }
+.store-info > div { grid-column: 2; }
 .store-info address { max-width: 390px; font-style: normal; }
 .store-info a { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -684,6 +684,7 @@ img {
   .store-gallery .store-gallery-lead { height: min(68vh, 600px); }
   .store-gallery .store-gallery-last { width: 100%; }
   .store-info { grid-template-columns: 1fr; gap: 12px; padding-bottom: 48px; }
+  .store-info > div { grid-column: 1; }
 }
 
 .brand {
