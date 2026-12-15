@@ -14,6 +14,7 @@ const leftPublicLinks = [
 ];
 
 const rightPublicLinks = [
+  ["Store", "/store"],
   ["Blog", "/blog"],
   ["Request Item", "/request-item"]
 ];
@@ -54,6 +55,7 @@ export function shell(content, path, cartCount = 0, cartDrawer = "", searchOverl
     ? ""
     : `<footer class="site-footer${path === "/" ? " site-footer-home" : ""}">
       <nav class="footer-left">
+        <a href="/store" data-link>Store</a>
         <a href="/about" data-link>About</a>
         <a href="/contact" data-link>Contact</a>
         <a href="/shipping-returns" data-link>Shipping &amp; Returns</a>

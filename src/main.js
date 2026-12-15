@@ -38,6 +38,7 @@ import { commitCartAddition } from "./services/cartAddition.js";
 import { checkoutEventPayload } from "./services/checkoutEventPayload.js";
 import { artistDirectoryMarkup, pageHero, productGrid, shell, table } from "./components/layout.js";
 import { homeApparelMarkup } from "./components/homePage.js";
+import { storePageMarkup } from "./components/storePage.js";
 import { apparelPageMarkup, catalogGridPageMarkup, publishingPageMarkup } from "./components/catalogPage.js";
 import { labelProductsPageMarkup, labelsPageMarkup } from "./components/labelsPage.js";
 import { NIXP_ADDRESS, PICKUP_INSTRUCTIONS, pickupWhatsAppUrl } from "./data/siteDetails.js";
@@ -272,6 +273,7 @@ const routes = {
   "/request-item": requestItemPage,
   "/make-an-offer": makeOfferPage,
   "/about": aboutPage,
+  "/store": storePageMarkup,
   "/contact": contactPage,
   "/shipping-returns": shippingReturnsPage,
   "/international-order": internationalOrderPage,
@@ -400,6 +402,7 @@ function updateDocumentTitle(path) {
     "/request-item": "Request Item | NIXP",
     "/make-an-offer": "Make an Offer | NIXP",
     "/about": "About | NIXP",
+    "/store": "Store | NIXP",
     "/contact": "Contact | NIXP",
     "/cart": "Cart | NIXP"
   };

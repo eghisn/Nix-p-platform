@@ -10,6 +10,7 @@ import { recordsPageMarkup } from "../src/components/recordsPage.js";
 import { artistCreditNames, productArtistCreditNames, canonicalLabelName } from "../src/data/catalogIdentity.js";
 import { publicCategoryPath, publicProductPath } from "../src/data/publicUrls.js";
 import { homeAppMarkup } from "../src/components/homePage.js";
+import { storePageMarkup } from "../src/components/storePage.js";
 import { recommendedProducts } from "../src/data/productRecommendations.js";
 import { termsOfUseContent } from "../src/data/termsOfUse.js";
 import { privacyPolicyContent } from "../src/data/privacyPolicy.js";
@@ -210,6 +211,7 @@ const staticRoutes = [
   "request-item",
   "make-an-offer",
   "about",
+  "store",
   "contact",
   "shipping-returns",
   "international-order",
@@ -519,6 +521,7 @@ function staticPublicRouteMarkup(route) {
   if (route === "make-an-offer") {
     return `<section class="section editorial-page"><div class="editorial-shell"><h1>Make an Offer</h1><p>Select a Private Collection item to submit an offer.</p></div></section>`;
   }
+  if (route === "store") return storePageMarkup();
   if (route === "about") {
     return `<section class="section editorial-page about-page">
       <div class="editorial-shell">
@@ -603,6 +606,7 @@ function staticRouteTitle(route) {
     "request-item": "Request Item",
     "make-an-offer": "Make an Offer",
     about: "About",
+    store: "Store",
     contact: "Contact",
     "shipping-returns": "Shipping & Returns",
     "international-order": "International Orders",
@@ -764,6 +768,7 @@ const crawlableRoutes = [
   "request-item",
   "make-an-offer",
   "about",
+  "store",
   "contact",
   "shipping-returns",
   "international-order",
