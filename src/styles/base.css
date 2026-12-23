@@ -1029,6 +1029,34 @@ body:has(.home-apparel) .cookie-consent { bottom: 18px; }
   will-change: transform;
 }
 
+.home-apparel .slider-scrollbar {
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  gap: 10px;
+  margin-top: 18px;
+  opacity: 0.72;
+  transform: none;
+}
+
+.home-apparel .slider-scroll-button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  font-size: 16px;
+}
+
+.home-apparel .slider-scroll-rail {
+  height: 20px;
+  border: 0;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+.home-apparel .slider-scroll-thumb {
+  top: 9px;
+  bottom: auto;
+  height: 2px;
+  background: var(--ink);
+}
+
 .slider-scroll-rail:focus-visible,
 .slider-scroll-button:focus-visible {
   outline: 1px solid var(--ink);
