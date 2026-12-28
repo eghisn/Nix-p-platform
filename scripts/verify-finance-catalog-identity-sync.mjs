@@ -168,6 +168,8 @@ assert.equal(posterDraft.category, "Publishing");
 assert.equal(posterDraft.format, "Poster");
 assert.equal(posterDraft.display_format, "Poster");
 assert.equal(posterDraft.raw.financeItemType, "Poster");
+assert.equal(posterDraft.details.some((detail) => detail.startsWith("Created from finance inventory")), false);
+assert.equal(draftProductFromFinanceStock({ ...posterStock, artist: "Nix Powell" }, 1).label, "Nix Powell");
 assert.equal(posterDraft.raw.financeMetadata.dimensions, "A2 / 42 x 59.4 cm");
 assert.match(posterDraft.details.join(" "), /Dimensions: A2/);
 assert.equal(posterDraft.raw.shipping.packagingGroup, "POSTER_TUBE");

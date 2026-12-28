@@ -703,7 +703,7 @@ async function productDetailMarkup(product) {
                    ${financeItemMetadataMarkup(product)}
                    <div><dt>Label</dt><dd>${escapeHtml(product.label || "-")}</dd></div>
                    <div><dt>Year</dt><dd>${product.year}</dd></div>
-                   <div><dt>Notes</dt><dd>${productNotesMarkup(product)}</dd></div>`
+                   ${["NXP-2026-PUB-001", "NXP-2026-PUB-002"].includes(String(product.sku || "").trim().toUpperCase()) ? "" : `<div><dt>Notes</dt><dd>${productNotesMarkup(product)}</dd></div>`}`
           }
         </dl>
         ${recordRelatedArtistsMarkup(product, availableArtistNames)}

@@ -1384,6 +1384,12 @@ p {
   transition: transform 220ms ease;
 }
 
+.product-art img[src*="budun-obvious-enemies-flatlay.png"],
+.product-art img[src*="budun-red-flatlay.png"] {
+  clip-path: inset(6.7083% 19.3333% 6.625% 19.3333%);
+  mix-blend-mode: normal;
+}
+
 .product-art.is-sold-out img {
   opacity: 0.34;
 }
