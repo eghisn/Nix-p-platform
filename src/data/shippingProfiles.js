@@ -21,6 +21,24 @@ export function referenceShippingProfile(product = {}, existing = {}) {
   );
   const updatedAt = new Date().toISOString().slice(0, 10);
 
+  if (current.packagingGroup === "POSTER_TUBE" || format === "poster" || ((!format || format === "object" || format === "publishing") && /\bposter\b/.test(productText))) {
+    return {
+      ...current,
+      weightGrams: Number(current.weightGrams) > 0 ? Number(current.weightGrams) : 500,
+      lengthCm: Number(current.lengthCm) > 0 ? Number(current.lengthCm) : 50,
+      widthCm: Number(current.widthCm) > 0 ? Number(current.widthCm) : 5,
+      heightCm: Number(current.heightCm) > 0 ? Number(current.heightCm) : 5,
+      shippingClass: "poster-tube",
+      packageType: "poster-shipping-tube",
+      packagingGroup: "POSTER_TUBE",
+      vinylWeightClass: "",
+      manualShippingOverride: false,
+      status: "format_reference",
+      source: "Estimated A3 poster tube: verify packed length, outer diameter and total weight",
+      updatedAt
+    };
+  }
+
   if (format === "vinyl") {
     const heavy = /\b2\s*x\s*lp\b|\b3\s*x\s*lp\b|double lp|triple lp|heavy vinyl|180\s*g/.test(edition);
     return mergeProfile(current, profile({

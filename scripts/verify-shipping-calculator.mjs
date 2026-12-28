@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { calculatePackages, priceShippingOptions } from "../api/_lib/shippingCalculator.js";
 import { shippingSnapshotCoverage, tariffCacheFallback } from "../api/_lib/nixpShippingEngine.js";
+import { referenceShippingProfile } from "../src/data/shippingProfiles.js";
 
 const product = (id, format, title = format, extra = {}) => ({ id, sku: id.toUpperCase(), category: format === "Vinyl" || format === "CD" || format === "Cassette" ? "Records" : "Apparel", format, title, ...extra });
 
@@ -36,6 +37,18 @@ assert.deepEqual(rings.packages.map((pkg) => [pkg.lengthCm, pkg.widthCm, pkg.hei
 const manual = calculatePackages([{ product: product("obj", "Object", "Object", { category: "Objects", shipping: { manualShippingOverride: true, weightGrams: 1200, lengthCm: 20, widthCm: 20, heightCm: 20 } }), quantity: 2 }]);
 assert.equal(manual.packages.length, 2);
 assert.equal(manual.packages[0].manualShippingOverride, true);
+
+const poster = product("poster", "Poster", "Budun Poster", { category: "Objects", shipping: { packagingGroup: "POSTER_TUBE", packageType: "poster-shipping-tube", weightGrams: 400, lengthCm: 35, widthCm: 8, heightCm: 8 } });
+const posters = calculatePackages([{ product: poster, quantity: 2 }, { product: product("cd2", "CD"), quantity: 1 }]);
+assert.equal(posters.packages.length, 3);
+assert.equal(posters.packages.filter((pkg) => pkg.packagingGroup === "POSTER_TUBE").length, 2);
+assert.throws(() => calculatePackages([{ product: { ...poster, shipping: { packagingGroup: "POSTER_TUBE" } }, quantity: 1 }]), /SHIPPING_OVERRIDE_INCOMPLETE/);
+const manualVinyl = calculatePackages([{ product: product("mv", "Vinyl", "Vinyl", { shipping: { packagingGroup: "VINYL", manualShippingOverride: true, weightGrams: 1200, lengthCm: 20, widthCm: 20, heightCm: 20 } }), quantity: 1 }]);
+assert.equal(manualVinyl.packages[0].actualPackedWeightKg, 1.2);
+const financePoster = { id: "finance-poster", sku: "POSTER-1", format: "Poster", title: "A3 Poster", shipping: referenceShippingProfile({ format: "Poster" }) };
+const posterParcel = calculatePackages([{ product: financePoster, quantity: 1 }]);
+assert.deepEqual([posterParcel.packages[0].lengthCm, posterParcel.packages[0].widthCm, posterParcel.packages[0].heightCm, posterParcel.packages[0].actualPackedWeightKg, posterParcel.packages[0].chargeableWeightKg], [50, 5, 5, 0.5, 1]);
+assert.equal(priceShippingOptions(posterParcel, [{ id: "jne-1", courier: "JNE", service: "REG", chargeable_weight_kg: 1, rate: 20000 }])[0].shippingTotal, 20000);
 
 const options = priceShippingOptions(vinyl, [
   { id: "one", origin: "Jakarta", courier: "JNE", service: "REG", chargeable_weight_kg: 1, rate: 20000, effective_date: "2026-01-01", active: true },

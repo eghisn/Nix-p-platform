@@ -2434,7 +2434,7 @@ function shippingAttributeFields(product = {}) {
         ${input("shippingPackageType", "Packaging", shipping.packageType || "", "lp-mailer / poly-mailer")}
       </div>
       <div class="admin-size-grid">
-        ${select("shippingPackagingGroup", "Packaging group", ["", "VINYL", "SMALL_MEDIA", "SOFT_APPAREL", "CAP_HARDBOX", "RING_HARDBOX"], shipping.packagingGroup || "")}
+        ${select("shippingPackagingGroup", "Packaging group", ["", "VINYL", "SMALL_MEDIA", "SOFT_APPAREL", "CAP_HARDBOX", "RING_HARDBOX", "POSTER_TUBE"], shipping.packagingGroup || "")}
         ${select("shippingVinylWeightClass", "Vinyl weight class", ["", "Standard", "Heavy"], shipping.vinylWeightClass || "")}
         ${select("manualShippingOverride", "Manual override", ["No", "Yes"], shipping.manualShippingOverride ? "Yes" : "No")}
       </div>

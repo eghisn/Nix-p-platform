@@ -37,7 +37,7 @@ function shippingData(product = {}) {
 
 function explicitGroup(product) {
   const value = String(shippingData(product).packagingGroup || "").trim().toUpperCase();
-  return ["VINYL", "SMALL_MEDIA", "SOFT_APPAREL", "CAP_HARDBOX", "RING_HARDBOX"].includes(value) ? value : "";
+  return ["VINYL", "SMALL_MEDIA", "SOFT_APPAREL", "CAP_HARDBOX", "RING_HARDBOX", "POSTER_TUBE"].includes(value) ? value : "";
 }
 
 function hasManualOverride(product) {
@@ -47,10 +47,12 @@ function hasManualOverride(product) {
 
 function classifyUnit(product) {
   const shipping = shippingData(product);
-  if (hasManualOverride(product)) return { group: explicitGroup(product) || "MANUAL_OVERRIDE", kind: "manual" };
+  if (hasManualOverride(product)) return { group: "MANUAL_OVERRIDE", kind: "manual" };
   const explicit = explicitGroup(product);
   const text = normalizedText(product.category, product.format, product.display_format, product.displayFormat, product.apparel_type, product.apparelType, product.title, shipping.shippingClass);
   if (explicit) return { group: explicit, kind: inferKind(explicit, text) };
+  const format = normalizedText(product.format || product.display_format || product.displayFormat);
+  if (format === "poster" || ((!format || format === "object" || format === "publishing") && /\bposter\b/.test(text))) return { group: "POSTER_TUBE", kind: "manual" };
   if (/\bvinyl\b|\blp\b/.test(text)) return { group: "VINYL", kind: "vinyl" };
   if (/\bcd\b|compact disc/.test(text)) return { group: "SMALL_MEDIA", kind: "cd" };
   if (/cassette|\btape\b/.test(text)) return { group: "SMALL_MEDIA", kind: "cassette" };
@@ -265,13 +267,13 @@ function buildManualPackages(units, divisor) {
     const shipping = shippingData(unit.product);
     if (!completeManualMeasurements(shipping)) throw new Error(`SHIPPING_OVERRIDE_INCOMPLETE: ${unit.sku}`);
     return finalizePackage({
-      packagingGroup: explicitGroup(unit.product) || "MANUAL_OVERRIDE",
-      packageType: shipping.packageType || "manual-package",
+      packagingGroup: explicitGroup(unit.product) || (unit.group === "POSTER_TUBE" ? "POSTER_TUBE" : "MANUAL_OVERRIDE"),
+      packageType: shipping.packageType || (unit.group === "POSTER_TUBE" ? "poster-shipping-tube" : "manual-package"),
       lengthCm: number(shipping.lengthCm),
       widthCm: number(shipping.widthCm),
       heightCm: number(shipping.heightCm),
       actualPackedWeightKg: number(shipping.weightGrams) / 1000,
-      manualShippingOverride: true,
+      manualShippingOverride: hasManualOverride(unit.product),
       units: [unit]
     }, divisor);
   });
@@ -290,6 +292,7 @@ export function calculatePackages(lines, options = {}) {
     ...buildApparelPackages(grouped.SOFT_APPAREL || [], volumetricDivisor),
     ...buildCapPackages(grouped.CAP_HARDBOX || [], volumetricDivisor),
     ...buildRingPackages(grouped.RING_HARDBOX || [], volumetricDivisor),
+    ...buildManualPackages(grouped.POSTER_TUBE || [], volumetricDivisor),
     ...buildManualPackages(grouped.MANUAL_OVERRIDE || [], volumetricDivisor)
   ].map((pkg, index) => ({ ...withoutUnits(pkg), packageNumber: index + 1 }));
   return {

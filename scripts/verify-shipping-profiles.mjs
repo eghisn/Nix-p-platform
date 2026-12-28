@@ -31,6 +31,15 @@ assert.equal(cap.packagingGroup, "CAP_HARDBOX");
 assert.deepEqual([cap.lengthCm, cap.widthCm, cap.heightCm], [20, 20, 8]);
 
 const ring = referenceShippingProfile({ category: "Objects", title: "Silver Ring" });
+const poster = referenceShippingProfile({ category: "Objects", title: "Budun Poster A3" });
+assert.equal(poster.packagingGroup, "POSTER_TUBE");
+assert.equal(poster.packageType, "poster-shipping-tube");
+assert.equal(poster.status, "format_reference");
+assert.deepEqual([poster.weightGrams, poster.lengthCm, poster.widthCm, poster.heightCm], [500, 50, 5, 5]);
+assert.equal(referenceShippingProfile({ format: "Vinyl", title: "Poster" }).packagingGroup, "VINYL");
+const measuredPoster = { ...poster, weightGrams: 680, lengthCm: 52, status: "measured", source: "Scale and ruler" };
+assert.equal(referenceShippingProfile({ format: "Poster" }, measuredPoster), measuredPoster);
+assert.equal(hasCompleteShippingProfile(poster), true);
 assert.equal(ring.packagingGroup, "RING_HARDBOX");
 assert.deepEqual([ring.lengthCm, ring.widthCm, ring.heightCm], [10, 8, 7]);
 

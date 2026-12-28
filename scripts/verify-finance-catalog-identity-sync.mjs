@@ -170,6 +170,9 @@ assert.equal(posterDraft.display_format, "Poster");
 assert.equal(posterDraft.raw.financeItemType, "Poster");
 assert.equal(posterDraft.raw.financeMetadata.dimensions, "A2 / 42 x 59.4 cm");
 assert.match(posterDraft.details.join(" "), /Dimensions: A2/);
+assert.equal(posterDraft.raw.shipping.packagingGroup, "POSTER_TUBE");
+assert.deepEqual([posterDraft.raw.shipping.weightGrams, posterDraft.raw.shipping.lengthCm, posterDraft.raw.shipping.widthCm, posterDraft.raw.shipping.heightCm], [500, 50, 5, 5]);
+assert.equal(productRowFromFinanceStock(posterDraft, posterStock, 1).raw.shipping.packagingGroup, "POSTER_TUBE");
 
 const bookStock = {
   id: "stock-book",
