@@ -8,6 +8,7 @@ import { recommendedProducts } from "./data/productRecommendations.js";
 import { indonesiaRegencies } from "./data/indonesiaRegencies.js";
 import { searchCheckoutDestinations, checkoutQuoteError } from "./data/checkoutDestinations.js";
 import { checkoutShippingServiceLabel } from "./data/jneServiceLabels.js";
+import { effectivePosterShippingProfile } from "./data/shippingProfiles.js";
 import { termsOfUseContent } from "./data/termsOfUse.js";
 import { privacyPolicyContent } from "./data/privacyPolicy.js";
 import { shippingReturnsContent } from "./data/shippingReturns.js";
@@ -2419,7 +2420,7 @@ function orderActionRequired(order) {
 }
 
 function shippingAttributeFields(product = {}) {
-  const shipping = product.shipping || {};
+  const shipping = effectivePosterShippingProfile(product, product.shipping || {});
   return `
     <fieldset class="admin-size-fieldset admin-form-span">
       <legend>Shipping attributes</legend>

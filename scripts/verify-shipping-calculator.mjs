@@ -42,13 +42,17 @@ const poster = product("poster", "Poster", "Budun Poster", { category: "Objects"
 const posters = calculatePackages([{ product: poster, quantity: 2 }, { product: product("cd2", "CD"), quantity: 1 }]);
 assert.equal(posters.packages.length, 3);
 assert.equal(posters.packages.filter((pkg) => pkg.packagingGroup === "POSTER_TUBE").length, 2);
-assert.throws(() => calculatePackages([{ product: { ...poster, shipping: { packagingGroup: "POSTER_TUBE" } }, quantity: 1 }]), /SHIPPING_OVERRIDE_INCOMPLETE/);
+assert.equal(calculatePackages([{ product: { ...poster, shipping: { packagingGroup: "POSTER_TUBE" } }, quantity: 1 }]).packages[0].lengthCm, 50);
 const manualVinyl = calculatePackages([{ product: product("mv", "Vinyl", "Vinyl", { shipping: { packagingGroup: "VINYL", manualShippingOverride: true, weightGrams: 1200, lengthCm: 20, widthCm: 20, heightCm: 20 } }), quantity: 1 }]);
 assert.equal(manualVinyl.packages[0].actualPackedWeightKg, 1.2);
 const financePoster = { id: "finance-poster", sku: "POSTER-1", format: "Poster", title: "A3 Poster", shipping: referenceShippingProfile({ format: "Poster" }) };
 const posterParcel = calculatePackages([{ product: financePoster, quantity: 1 }]);
 assert.deepEqual([posterParcel.packages[0].lengthCm, posterParcel.packages[0].widthCm, posterParcel.packages[0].heightCm, posterParcel.packages[0].actualPackedWeightKg, posterParcel.packages[0].chargeableWeightKg], [50, 5, 5, 0.5, 1]);
 assert.equal(priceShippingOptions(posterParcel, [{ id: "jne-1", courier: "JNE", service: "REG", chargeable_weight_kg: 1, rate: 20000 }])[0].shippingTotal, 20000);
+const legacyPoster = { id: "legacy-poster", sku: "NXP-2026-PUB-001", format: "Poster", title: "Dunlhouette", raw: { shipping: {} } };
+const legacyParcel = calculatePackages([{ product: legacyPoster, quantity: 1 }]).packages[0];
+assert.deepEqual([legacyParcel.packagingGroup, legacyParcel.lengthCm, legacyParcel.widthCm, legacyParcel.heightCm, legacyParcel.actualPackedWeightKg, legacyParcel.chargeableWeightKg], ["POSTER_TUBE", 50, 5, 5, 0.5, 1]);
+assert.throws(() => calculatePackages([{ product: { ...legacyPoster, raw: { shipping: { manualShippingOverride: true } } }, quantity: 1 }]), /SHIPPING_OVERRIDE_INCOMPLETE/);
 
 const options = priceShippingOptions(vinyl, [
   { id: "one", origin: "Jakarta", courier: "JNE", service: "REG", chargeable_weight_kg: 1, rate: 20000, effective_date: "2026-01-01", active: true },

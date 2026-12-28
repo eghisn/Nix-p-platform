@@ -1,3 +1,5 @@
+import { effectivePosterShippingProfile } from "../../src/data/shippingProfiles.js";
+
 export const SHIPPING_CALCULATOR_VERSION = "nixp-rule-v1";
 export const DEFAULT_VOLUMETRIC_DIVISOR = 6000;
 
@@ -32,7 +34,7 @@ function normalizedText(...values) {
 }
 
 function shippingData(product = {}) {
-  return product.shipping || product.raw?.shipping || {};
+  return effectivePosterShippingProfile(product, product.shipping || product.raw?.shipping || {});
 }
 
 function explicitGroup(product) {

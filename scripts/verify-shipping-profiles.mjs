@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { hasCompleteShippingProfile, referenceShippingProfile } from "../src/data/shippingProfiles.js";
+import { effectivePosterShippingProfile, hasCompleteShippingProfile, referenceShippingProfile } from "../src/data/shippingProfiles.js";
 
 const vinyl = referenceShippingProfile({ format: "Vinyl", edition: "LP" });
 assert.equal(vinyl.packagingGroup, "VINYL");
@@ -39,6 +39,9 @@ assert.deepEqual([poster.weightGrams, poster.lengthCm, poster.widthCm, poster.he
 assert.equal(referenceShippingProfile({ format: "Vinyl", title: "Poster" }).packagingGroup, "VINYL");
 const measuredPoster = { ...poster, weightGrams: 680, lengthCm: 52, status: "measured", source: "Scale and ruler" };
 assert.equal(referenceShippingProfile({ format: "Poster" }, measuredPoster), measuredPoster);
+assert.deepEqual([effectivePosterShippingProfile({ format: "Poster" }, {}).weightGrams, effectivePosterShippingProfile({ format: "Poster" }, {}).lengthCm], [500, 50]);
+assert.equal(effectivePosterShippingProfile({ format: "Poster" }, measuredPoster), measuredPoster);
+assert.deepEqual(effectivePosterShippingProfile({ format: "Vinyl" }, {}), {});
 assert.equal(hasCompleteShippingProfile(poster), true);
 assert.equal(ring.packagingGroup, "RING_HARDBOX");
 assert.deepEqual([ring.lengthCm, ring.widthCm, ring.heightCm], [10, 8, 7]);

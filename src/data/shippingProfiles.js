@@ -1,8 +1,15 @@
 const PROFILE_SOURCE = "NIXP packaging rules v1";
 
+export function effectivePosterShippingProfile(product = {}, existing = {}) {
+  const format = String(product.format || product.display_format || product.displayFormat || "").trim().toLowerCase();
+  const group = String(existing?.packagingGroup || "").trim().toUpperCase();
+  if (format !== "poster" && group !== "POSTER_TUBE") return existing || {};
+  return referenceShippingProfile(product, existing);
+}
+
 export function referenceShippingProfile(product = {}, existing = {}) {
   const current = existing && typeof existing === "object" ? existing : {};
-  if (current.manualShippingOverride === true) return current;
+  if (current.manualShippingOverride === true || ["yes", "true", "1"].includes(String(current.manualShippingOverride || "").toLowerCase())) return current;
   if (hasCompleteShippingProfile(current) && current.status !== "needs_measurement") return current;
 
   const format = String(product.format || product.display_format || product.displayFormat || "").trim().toLowerCase();
