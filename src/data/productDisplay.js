@@ -1,3 +1,8 @@
+export function isPosterProduct(product = {}) {
+  return [product.format, product.displayFormat, product.display_format, product.financeItemType, product.raw?.financeItemType]
+    .some((value) => String(value || "").trim().toLowerCase() === "poster");
+}
+
 export function productDisplayHeading(product = {}) {
   const artist = String(product.artist || "").trim();
   const title = String(product.title || "").trim();

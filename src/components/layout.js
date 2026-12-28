@@ -1,7 +1,7 @@
 import { artistCreditNames, productArtistCreditNames, artistIdentityKey, canonicalLabelName } from "../data/catalogIdentity.js";
 import { publicProductPath } from "../data/publicUrls.js";
 import { productCardImageAttributes } from "../data/productThumbnails.js";
-import { apparelCardHeading, productDisplayHeading } from "../data/productDisplay.js";
+import { apparelCardHeading, isPosterProduct, productDisplayHeading } from "../data/productDisplay.js";
 import { recordDisplayFormat } from "../data/vinylSize.js";
 
 const leftPublicLinks = [
@@ -175,7 +175,7 @@ export function productCard(product, { hrefFor, availableArtistNames, deferCard 
   const cardFormat = product.category === "Apparel" && String(product.sku || "").trim().toUpperCase() === "NXP-2023-APP-0001"
     ? "Crewneck Sweatshirt"
     : recordDisplayFormat(product);
-  const meta = product.condition ? `${cardFormat}/${product.condition}` : product.year;
+  const meta = isPosterProduct(product) ? cardFormat : product.condition ? `${cardFormat}/${product.condition}` : product.year;
   const artClass = product.category === "Apparel" ? "product-art product-art-apparel" : "product-art";
   const href = hrefFor ? hrefFor(product) : publicProductPath(product);
   const soldOut = productQuantity(product) <= 0;
