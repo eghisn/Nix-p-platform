@@ -288,9 +288,13 @@ export function productMarkup(product, store = {}) {
   const labelMarkup = isRecord && product.label
     ? `<a class="record-label-link" href="/labels/${encodeURIComponent(labelSlug(product.label))}" data-link>${escapeHtml(canonicalLabelName(product.label))}</a>`
     : escapeHtml(product.label || "-");
+  const posterMetadata = product.financeMetadata || product.raw?.financeMetadata || {};
+  const isNixPowellPoster = ["NXP-2026-PUB-001", "NXP-2026-PUB-002"].includes(String(product.sku || "").trim().toUpperCase());
   const details = isRecord
     ? `<div><dt>Format</dt><dd>${escapeHtml(format)}</dd></div><div><dt>Condition</dt><dd>${escapeHtml(product.condition || "Available")}</dd></div><div><dt>Edition</dt><dd>${escapeHtml(product.edition || "Not specified")}</dd></div><div><dt>Label</dt><dd>${labelMarkup}</dd></div><div><dt>Year</dt><dd>${escapeHtml(product.year || "-")}</dd></div><div><dt>Catalog number</dt><dd>${escapeHtml(recordMetadataValue(product, "catalogNumber") || "Not specified")}</dd></div><div><dt>Barcode</dt><dd>${escapeHtml(recordMetadataValue(product, "barcode") || "Not specified")}</dd></div>${hasRecordConditionDetails ? `<div><dt>Media condition</dt><dd>${escapeHtml(recordConditionDisplayValue(product, "media") || "Not specified")}</dd></div><div><dt>Sleeve condition</dt><dd>${escapeHtml(recordConditionDisplayValue(product, "sleeve") || "Not specified")}</dd></div>` : ""}<div><dt>Notes</dt><dd>${escapeHtml(recordNotes(product).join(" / "))}</dd></div>`
-    : `<div><dt>Condition</dt><dd>${escapeHtml(product.condition || "Available")}</dd></div>`;
+    : isNixPowellPoster
+      ? `<div><dt>Format</dt><dd>${escapeHtml(format)}</dd></div>${posterMetadata.dimensions ? `<div><dt>Dimensions</dt><dd>${escapeHtml(posterMetadata.dimensions)}</dd></div>` : ""}${posterMetadata.printDetails ? `<div><dt>Print details</dt><dd>${escapeHtml(posterMetadata.printDetails)}</dd></div>` : ""}<div><dt>Label</dt><dd>${labelMarkup}</dd></div><div><dt>Year</dt><dd>${escapeHtml(product.year || "-")}</dd></div>`
+      : `<div><dt>Condition</dt><dd>${escapeHtml(product.condition || "Available")}</dd></div>`;
   const review = product.reviewQuote
     ? `<blockquote class="product-review"><p>&quot;${escapeHtml(product.reviewQuote)}&quot;</p><cite>${reviewSourceMarkup(product)}</cite></blockquote>`
     : "";
