@@ -1,5 +1,6 @@
 import { requestStatuses } from "./data/sampleData.js";
 import { isPriceRequest, priceRequestActions } from "./data/priceRequest.js";
+import { OBJECT_CONDITIONS, objectConditionOptions } from "./data/objectCondition.js";
 import { imageCreditMarkup } from "./components/imageCredit.js";
 import { requiresApparelSize, sizePickerMarkup } from "./components/sizePicker.js";
 import { artistCreditNames, productArtistCreditNames, artistIdentityKey, canonicalArtistName, canonicalLabelName } from "./data/catalogIdentity.js";
@@ -1643,7 +1644,7 @@ async function adminProductsPage({ embedded = false, formOnly = false } = {}) {
             ${input("objectCare", "Care / safety notes", (product.financeMetadata || product.raw?.financeMetadata || {}).objectCare || "", "Care or safety information")}
           </div>
           <div data-admin-condition-field>
-            ${select("condition", productCategory === "Apparel" ? "Garment condition" : "Condition", productCategory === "Apparel" ? apparelConditionOptions(product.condition) : ["", "New-Sealed", "New-Unsealed", "Used Mint", "Used Excellent", "Used Excellence", "Used Good", "Used Fair", "Used Poor"], product.condition || "")}
+            ${select("condition", productCategory === "Apparel" ? "Garment condition" : "Condition", productCategory === "Apparel" ? apparelConditionOptions(product.condition) : productCategory === "Objects" ? objectConditionOptions(product.condition) : ["", "New-Sealed", "New-Unsealed", "Used Mint", "Used Excellent", "Used Excellence", "Used Good", "Used Fair", "Used Poor"], product.condition || "")}
           </div>
           ${apparelConditionEditorFields(product, productCategory === "Apparel")}
           <div class="admin-used-condition-fields" data-admin-used-condition-fields ${needsRecordConditionDetails(product) ? "" : "hidden"}>
@@ -2527,9 +2528,11 @@ function syncAdminConditionFields(form) {
   const field = form?.querySelector("[data-admin-condition-field]");
   if (!selectElement || !field) return;
   const isApparel = form.elements.category?.value === "Apparel";
-  const current = String(selectElement.value || "").trim();
+  const previousValue = String(selectElement.value || "").trim();
+  const current = form.elements.category?.value === "Objects" && !OBJECT_CONDITIONS.includes(previousValue) ? "" : previousValue;
   const options = isApparel
     ? apparelConditionOptions(current)
+    : form.elements.category?.value === "Objects" ? objectConditionOptions(current)
     : ["", "New-Sealed", "New-Unsealed", "Used Mint", "Used Excellent", "Used Excellence", "Used Good", "Used Fair", "Used Poor"];
   field.querySelector("label").childNodes[0].nodeValue = isApparel ? "Garment condition" : "Condition";
   selectElement.innerHTML = options

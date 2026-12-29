@@ -1438,6 +1438,7 @@
     const vinylItemTypes = ["Vinyl", "Vinyl 12\"", "Vinyl 10\"", "Vinyl 7\""];
     const itemTypes = [...vinylItemTypes, "CD", "Cassette", "T-shirt", "Longsleeve", "Crewneck", "Hoodie", "Jacket", "Shirt", "Cap", "Poster", "Book", "Zine", "Magazine", "Object"];
     const recordItemConditions = ["New-Sealed", "New-Unsealed", "Used Excellent", "Used Good"];
+    const objectItemConditions = ["", "New", "Display / Sample", "Pre-owned - Excellent", "Pre-owned - Good", "Pre-owned - Fair", "Damaged / Needs Repair"];
     const apparelItemTypes = ["T-shirt", "Longsleeve", "Crewneck", "Hoodie", "Jacket", "Shirt", "Cap"];
     const apparelItemConditions = ["New With Tags", "New Without Tags", "Tried On / Like New", "Excellent Used", "Very Good Used", "Worn / Vintage", "Damaged / Repair Needed"];
     const apparelSizeLabels = ["S", "M", "L", "XL", "XXL", "One Size"];
@@ -2095,7 +2096,7 @@
     }
 
     function conditionOptionsForItem(item, current = "") {
-      const options = apparelItemTypes.includes(item) ? apparelItemConditions : recordItemConditions;
+      const options = item === "Object" ? objectItemConditions : apparelItemTypes.includes(item) ? apparelItemConditions : recordItemConditions;
       return current && !options.includes(current) ? [current, ...options] : options;
     }
 
@@ -2103,7 +2104,9 @@
       const select = form?.elements?.itemCondition;
       const field = form?.querySelector("[data-finance-condition-field]");
       if (!select || !field) return;
-      const current = String(preferredValue || select.value || "").trim();
+      const changedItem = field.dataset.conditionItem !== item;
+      const current = String(preferredValue || (item === "Object" && changedItem ? "" : changedItem && field.dataset.conditionItem === "Object" ? (apparelItemTypes.includes(item) ? "New Without Tags" : "New-Sealed") : select.value) || "").trim();
+      field.dataset.conditionItem = item;
       field.querySelector("label").childNodes[0].nodeValue = apparelItemTypes.includes(item) ? "Garment condition" : "Item Condition";
       select.innerHTML = conditionOptionsForItem(item, current)
         .map(option => `<option value="${option}" ${option === current ? "selected" : ""}>${option}</option>`)
@@ -2917,7 +2920,7 @@
       const condition = String(value || "").trim();
       return conditionOptionsForItem(vinylItemSelection(item).item, condition).includes(condition)
         ? condition
-        : apparelItemTypes.includes(vinylItemSelection(item).item) ? "New Without Tags" : "New-Sealed";
+        : vinylItemSelection(item).item === "Object" ? "" : apparelItemTypes.includes(vinylItemSelection(item).item) ? "New Without Tags" : "New-Sealed";
     }
 
     function startSalesEdit(id) {
@@ -2989,7 +2992,7 @@
       setFormValue(el.inventoryForm, "vinylSize", normalizeVinylSize(item.vinylSize) ? `${normalizeVinylSize(item.vinylSize)}\"` : "");
       syncItemTypeFields(el.inventoryForm, "itemType");
       syncConditionField(el.inventoryForm, vinylItemSelection(item.itemType).item, item.itemCondition || "");
-      setFormValue(el.inventoryForm, "itemCondition", item.itemCondition || "New-Sealed");
+      setFormValue(el.inventoryForm, "itemCondition", item.itemCondition || (vinylItemSelection(item.itemType).item === "Object" ? "" : "New-Sealed"));
       setFormValue(el.inventoryForm, "listingMode", item.listingMode || "Standard Sale");
       setFormValue(el.inventoryForm, "sku", item.sku);
       setFormValue(el.inventoryForm, "artistName", item.artistName);
@@ -3059,7 +3062,7 @@
       setFormValue(el.stockForm, "vinylSize", normalizeVinylSize(item.vinylSize) ? `${normalizeVinylSize(item.vinylSize)}\"` : "");
       syncItemTypeFields(el.stockForm, "item");
       syncConditionField(el.stockForm, vinylItemSelection(item.item).item, item.itemCondition || "");
-      setFormValue(el.stockForm, "itemCondition", item.itemCondition || "New-Sealed");
+      setFormValue(el.stockForm, "itemCondition", item.itemCondition || (vinylItemSelection(item.item).item === "Object" ? "" : "New-Sealed"));
       setFormValue(el.stockForm, "listingMode", item.listingMode || "Standard Sale");
       setFormValue(el.stockForm, "artist", item.artist);
       setFormValue(el.stockForm, "title", item.title);
