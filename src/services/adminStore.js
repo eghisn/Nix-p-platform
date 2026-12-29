@@ -1387,7 +1387,8 @@ export const adminStore = {
     const incomingImage = usableProductImage(data.image) || usableProductImage(data.images?.[0]);
     const existingImage = usableProductImage(existing?.image) || normalizeImages(existing)[0] || "";
     const primaryImage = incomingImage || existingImage;
-    const openToOffers = data.open_to_offers === true || data.open_to_offers === "true" || data.open_to_offers === "Yes" || data.listingMode === "Private Collection / Offer Only" || (data.open_to_offers === undefined && existing?.open_to_offers === true);
+    const listingMode = category === "Objects" && data.listingMode === "Price Request" ? "Price Request" : data.listingMode === "Private Collection / Offer Only" ? "Private Collection / Offer Only" : data.listingMode === "Standard Sale" ? "Standard Sale" : existing?.listingMode || "Standard Sale";
+    const openToOffers = listingMode === "Price Request" ? false : data.open_to_offers === true || data.open_to_offers === "true" || data.open_to_offers === "Yes" || data.listingMode === "Private Collection / Offer Only" || (data.open_to_offers === undefined && existing?.open_to_offers === true);
     const minimumAcceptableOffer = wholeAmount(data.minimumAcceptableOffer ?? existing?.minimumAcceptableOffer);
     if (openToOffers && !minimumAcceptableOffer) throw new Error("Private Collection items require a Minimum Acceptable Offer in whole rupiah.");
     const recordConditionDetails = needsRecordConditionDetails({ category: isRecord ? "Records" : "", condition: data.condition });
@@ -1426,7 +1427,8 @@ export const adminStore = {
       alterations: isApparel ? data.alterations?.trim() || "" : "",
       flaws: isApparel ? data.flaws?.trim() || "" : "",
       fabricCare: isApparel ? data.fabricCare?.trim() || "" : "",
-      price: Number(data.price || 0),
+      price: listingMode === "Price Request" ? 0 : Number(data.price || 0),
+      listingMode,
       year: Number(data.year || new Date().getFullYear()),
       label: data.label?.trim() || collection || "NIXP Selection",
       collection,

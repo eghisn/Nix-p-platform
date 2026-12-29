@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { isPriceRequest, priceRequestActions } from "../../src/data/priceRequest.js";
 import { imageCreditMarkup } from "../../src/components/imageCredit.js";
 import { requiresApparelSize, sizePickerMarkup } from "../../src/components/sizePicker.js";
 import { homeAppMarkup } from "../../src/components/homePage.js";
@@ -227,7 +228,7 @@ async function productDocument(product, path, store, commerceVerified = false) {
   const title = `${product.artist} - ${product.title} | NIXP`;
   const format = recordDisplayFormat(product);
   const price = formatPrice(product.price);
-  const description = product.open_to_offers
+  const description = isPriceRequest(product) ? `${product.artist} - ${product.title}. Price on request.` : product.open_to_offers
     ? `${product.artist} - ${product.title}. Private Collection item available by offer.`
     : `${product.artist} - ${product.title}. ${format}${product.condition && !isPosterProduct(product) ? ` / ${product.condition}` : ""}. ${price}.`;
   const image = absoluteUrl(product.image || product.images?.[0]);
@@ -318,6 +319,11 @@ export function productMarkup(product, store = {}) {
     : "";
   const needsSize = requiresApparelSize(product);
   const picker = product.category === "Apparel" ? sizePickerMarkup(product) : "";
+  if (isPriceRequest(product)) {
+    const metadata = product.financeMetadata || product.raw?.financeMetadata || {};
+    const rows = [["Availability", metadata.objectAvailability], ["Production lead time", metadata.objectLeadTime]].filter(([, value]) => value).map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
+    return `<section class="product-detail" data-product-id="${escapeHtml(product.id)}"><div class="detail-gallery">${images.map((image, index) => `<figure class="product-art product-art-large"><img src="${escapeHtml(image)}" alt="${escapeHtml(product.title)}${images.length > 1 ? ` image ${index + 1}` : ""}" />${imageCreditMarkup(product, image)}</figure>`).join("")}</div><aside class="detail-copy"><a class="back-link" href="/objects" data-link>Objects</a><p class="eyebrow">${escapeHtml(displayHeading.eyebrow)}</p><h1>${escapeHtml(displayHeading.heading)}</h1><div class="detail-price">Price on request</div><p class="product-description">${escapeHtml(product.description || "").replaceAll("\n", "<br />")}</p><div class="detail-actions">${priceRequestActions(product)}</div><dl class="detail-list">${rows}</dl></aside></section>`;
+  }
   return `<section class="product-detail" data-product-id="${escapeHtml(product.id)}"><div class="detail-gallery">${images.map((image, index) => `<figure class="product-art product-art-large ${soldOut ? "is-sold-out" : ""}"><img src="${escapeHtml(image)}" alt="${escapeHtml(product.title)}${images.length > 1 ? ` image ${index + 1}` : ""}" />${soldOut ? '<span class="sold-out-label">Sold out</span>' : ""}${imageCreditMarkup(product, image)}</figure>`).join("")}</div><aside class="detail-copy"><a class="back-link" href="/${publicCategoryPath(product)}" data-link>${escapeHtml(product.category)}</a><p class="eyebrow">${escapeHtml(displayHeading.eyebrow)}</p><h1>${escapeHtml(displayHeading.heading)}</h1><div class="detail-price">${isOfferOnly ? "Private Collection / Offer Only" : escapeHtml(formatPrice(product.price))}</div><p class="product-description">${escapeHtml(product.description || "").replaceAll("\n", "<br />")}</p>${review}${picker}<div class="detail-actions">${isOfferOnly ? `<a class="button button-dark" href="/make-an-offer?product=${encodeURIComponent(product.id)}" data-link data-offer-product="${escapeHtml(product.id)}" ${soldOut ? "aria-disabled=\"true\" tabindex=\"-1\"" : ""}>${soldOut ? "Sold out" : "Make an Offer"}</a>` : `<button class="button button-dark" type="button" data-add-cart="${escapeHtml(product.id)}" ${soldOut || needsSize ? "disabled" : ""}>${soldOut ? "Sold out" : needsSize ? (picker ? "Select a size" : "Sizes unavailable") : "Add to cart"}</button>`}</div><dl class="detail-list">${details}</dl>${relatedMarkup}</aside></section>`;
 }
 

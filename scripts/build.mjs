@@ -22,6 +22,8 @@ import { canGenerateProductCardThumbnail, productCardThumbnailUrl, productCardTh
 import { needsRecordConditionDetails, recordConditionDisplayValue, recordMetadataValue, recordNotes } from "../src/data/recordMetadata.js";
 import { NIXP_ADDRESS } from "../src/data/siteDetails.js";
 import { recordDisplayFormat } from "../src/data/vinylSize.js";
+import { isPriceRequest } from "../src/data/priceRequest.js";
+import { productMarkup as serverProductMarkup } from "../api/_lib/catalogPage.js";
 
 const root = process.cwd();
 const dist = `${root}/dist`;
@@ -367,6 +369,7 @@ function homeDocument() {
 }
 
 function staticProductDetailMarkup(product) {
+  if (isPriceRequest(product)) return serverProductMarkup(product);
   const images = [...new Set((Array.isArray(product.images) && product.images.length ? product.images : [product.image]).filter(Boolean))];
   const format = recordDisplayFormat(product);
   const isRecord = product.category === "Records";
@@ -409,7 +412,7 @@ function productDocument(product) {
   const image = absoluteUrl(product.image || product.images?.[0]);
   const price = formatPrice(product.price);
   const format = recordDisplayFormat(product);
-  const description = product.open_to_offers
+  const description = isPriceRequest(product) ? `${product.artist} - ${product.title}. Price on request.` : product.open_to_offers
     ? `${product.artist} - ${product.title}. Private Collection item available by offer. Minimum Acceptable Offer is reviewed by NIXP after submission.`
     : `${product.artist} - ${product.title}. ${format}${product.condition ? ` / ${product.condition}` : ""}. ${price}.`;
   const inStock = productQuantity(product) > 0;
@@ -427,7 +430,7 @@ function productDocument(product) {
     ...(barcode.length === 13 ? { gtin13: barcode } : {}),
     ...(barcode.length === 12 ? { gtin12: barcode } : {}),
     ...(product.catalogNumber ? { mpn: product.catalogNumber } : {}),
-    ...(product.open_to_offers ? {} : {
+    ...(product.open_to_offers || isPriceRequest(product) ? {} : {
       offers: {
         "@type": "Offer",
         url,

@@ -253,6 +253,7 @@ export function reconcilePublicRevision(remoteProducts = [], snapshotProducts = 
         publishStatus: remoteProduct.publishStatus,
         visibility: remoteProduct.visibility,
         open_to_offers: remoteProduct.open_to_offers,
+        listingMode: remoteProduct.listingMode || "Standard Sale",
         minimumAcceptableOffer: remoteProduct.minimumAcceptableOffer
       };
       // Editorial fields belong to the deployed snapshot. Pulling related
@@ -521,6 +522,7 @@ export function fromProductRow(row, { privateScope = false, compactAdmin = false
   const nestedRaw = sourceRaw.raw && typeof sourceRaw.raw === "object" ? sourceRaw.raw : {};
   const { shipping, raw: _discardNestedRaw, ...raw } = { ...nestedRaw, ...sourceRaw };
   const responseRaw = compactAdmin ? compactAdminRaw(raw) : raw;
+  const requestPrice = row.category === "Objects" && raw.listingMode === "Price Request";
   const manualRelatedArtists = Array.isArray(raw.manualRelatedArtists) ? raw.manualRelatedArtists : [];
   const researchedRelatedArtists = Array.isArray(raw.relatedArtistsResearch?.artists)
     ? raw.relatedArtistsResearch.artists
@@ -532,6 +534,7 @@ export function fromProductRow(row, { privateScope = false, compactAdmin = false
   );
   const product = {
     ...responseRaw,
+    ...(requestPrice ? { catalogPriceSync: 0 } : {}),
     id: row.id,
     sku: row.sku,
     title: row.title,
@@ -541,7 +544,7 @@ export function fromProductRow(row, { privateScope = false, compactAdmin = false
     displayFormat: row.display_format,
     apparelType: row.apparel_type,
     condition: row.condition,
-    price: row.price,
+    price: requestPrice ? 0 : row.price,
     year: row.year,
     label: row.label,
     collection: row.collection,
@@ -623,7 +626,7 @@ function toProductRow(product) {
     display_format: product.displayFormat || "",
     apparel_type: product.apparelType || "",
     condition: product.condition || "",
-    price: Number(product.price || 0),
+    price: product.category === "Objects" && product.listingMode === "Price Request" ? 0 : Number(product.price || 0),
     year: Number(product.year || new Date().getFullYear()),
     label: product.label || "",
     collection: product.collection || "",
@@ -726,6 +729,7 @@ function normalizedProductRaw(product = {}) {
   return {
     ...previousRaw,
     ...productFields,
+    ...(product.category === "Objects" && product.listingMode === "Price Request" ? { price: 0, catalogPriceSync: 0 } : {}),
     publishStatus: product.publishStatus || previousRaw.publishStatus || "Published",
     visibility: product.visibility || previousRaw.visibility || "Public",
     open_to_offers: product.open_to_offers === true,

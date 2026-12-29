@@ -1441,7 +1441,7 @@
     const apparelItemTypes = ["T-shirt", "Longsleeve", "Crewneck", "Hoodie", "Jacket", "Shirt", "Cap"];
     const apparelItemConditions = ["New With Tags", "New Without Tags", "Tried On / Like New", "Excellent Used", "Very Good Used", "Worn / Vintage", "Damaged / Repair Needed"];
     const apparelSizeLabels = ["S", "M", "L", "XL", "XXL", "One Size"];
-    const listingModes = ["Standard Sale", "Private Collection / Offer Only"];
+    const listingModes = ["Standard Sale", "Private Collection / Offer Only", "Price Request"];
     const ownerDueCategory = "Owner Personal Use / Reimbursement Due";
     const ownerReimbursementCategory = "Owner Reimbursement";
     const operatingExpenseStartMonth = "2026-11";
@@ -2071,6 +2071,10 @@
       syncVinylSizeField(form, itemField);
       const itemInput = form?.elements.namedItem(itemField);
       const item = vinylItemSelection(itemInput?.value).item;
+      const mode = form?.elements?.listingMode;
+      const requestOption = mode?.querySelector('option[value="Price Request"]');
+      if (requestOption) requestOption.disabled = item !== "Object";
+      if (mode && item !== "Object" && mode.value === "Price Request") mode.value = "Standard Sale";
       form?.querySelectorAll("[data-finance-object-fields]").forEach(wrapper => { wrapper.hidden = item !== "Object"; });
       syncConditionField(form, item);
       const isApparel = apparelItemTypes.includes(item);

@@ -957,9 +957,10 @@ export function productRowFromFinanceStock(row, stock, quantity) {
   const financeMetadata = financeItemMetadata(stock, row.raw?.financeMetadata || row.raw || {});
   const financeApparelDetails = financeApparelDetailsForStock(stock, row.raw || {}, category);
   const financeApparelSizes = financeApparelSizesForStock(stock, category, row.sizes);
-  const openToOffers = stock.listingMode === "Private Collection / Offer Only" || stock.open_to_offers === true;
+  const openToOffers = stock.listingMode !== "Price Request" && (stock.listingMode === "Private Collection / Offer Only" || stock.open_to_offers === true);
   const financePrice = Number(stock.sellingPrice || 0);
   const catalogPrice = catalogPriceForFinanceStock(row, stock);
+  const listingMode = stock.listingMode === "Price Request" && category === "Objects" ? "Price Request" : openToOffers ? "Private Collection / Offer Only" : "Standard Sale";
   const minimumAcceptableOffer = wholeAmount(stock.minimumAcceptableOffer);
   const raw = {
     ...(row.raw || {}),
@@ -1035,7 +1036,8 @@ export function productRowFromFinanceStock(row, stock, quantity) {
       // This marker makes a full Finance maintenance pass idempotent for
       // price. It records the Finance amount that this catalog row last saw;
       // only a later Finance edit may change the catalog price again.
-      catalogPriceSync: financePrice,
+      catalogPriceSync: listingMode === "Price Request" ? 0 : financePrice,
+      listingMode,
       open_to_offers: openToOffers,
       minimumAcceptableOffer: openToOffers ? minimumAcceptableOffer : null,
       edition: financeEdition,
@@ -1130,6 +1132,7 @@ export function mergeFinanceStockIdentity(existing = {}, financeProduct = {}) {
     condition: financeProduct.condition,
     price: financeProduct.price,
     catalogPriceSync: financeRaw.catalogPriceSync,
+    listingMode: financeRaw.listingMode || "Standard Sale",
     open_to_offers: financeProduct.open_to_offers === true,
     minimumAcceptableOffer: financeProduct.minimum_acceptable_offer,
     edition: String(financeRaw.edition || "").trim(),
@@ -1176,6 +1179,7 @@ function financeCatalogIdentitySignature(row = {}) {
     condition: String(row.condition || "").trim(),
     price: Number(row.price || 0),
     catalogPriceSync: Number.isFinite(Number(raw.catalogPriceSync)) ? Number(raw.catalogPriceSync) : null,
+    listingMode: String(raw.listingMode || "Standard Sale"),
     openToOffers: row.open_to_offers === true,
     minimumAcceptableOffer: wholeAmount(row.minimum_acceptable_offer),
     edition: String(raw.edition || "").trim(),
@@ -1210,7 +1214,7 @@ export function canCreateFinanceCatalogDraft(stock = {}) {
 
 function openToOffersPrice(stock = {}) {
   const openToOffers = stock.listingMode === "Private Collection / Offer Only" || stock.open_to_offers === true;
-  return openToOffers ? 0 : Math.max(0, Number(stock.sellingPrice || 0));
+  return openToOffers || (stock.listingMode === "Price Request" && stock.item === "Object") ? 0 : Math.max(0, Number(stock.sellingPrice || 0));
 }
 
 function isPlaceholderInventoryTitle(value) {
@@ -1279,6 +1283,7 @@ export async function syncAdminProductInventory(product) {
 }
 
 export function financeSellingPriceForAdminProduct(product = {}, existing = {}) {
+  if (product.listingMode === "Price Request") return Math.max(0, Number(existing.sellingPrice || 0));
   if (product.open_to_offers) return 0;
   const submittedPrice = product.price;
   if (submittedPrice !== null && submittedPrice !== undefined && String(submittedPrice).trim() !== "") {
@@ -1316,6 +1321,7 @@ export function financePriceMayUpdateCatalog(row = {}, stock = {}) {
 }
 
 export function catalogPriceForFinanceStock(row = {}, stock = {}) {
+  if (stock.listingMode === "Price Request" && catalogCategoryForFinanceItem(vinylItemSelection(stock.item || row.format || "Vinyl").item, row.category || "Objects") === "Objects") return 0;
   const openToOffers = stock.listingMode === "Private Collection / Offer Only" || stock.open_to_offers === true;
   if (openToOffers) return 0;
   const financePrice = normalizedCatalogPrice(stock.sellingPrice);
@@ -1383,8 +1389,8 @@ export async function syncAdminCatalogInventory(products = []) {
       sellingPrice,
       // Finance keeps this with the stock row so scheduled full syncs can
       // distinguish a new Finance edit from an already-applied Admin price.
-      catalogPriceSync: sellingPrice,
-      listingMode: product.open_to_offers ? "Private Collection / Offer Only" : existing.listingMode || "Standard Sale",
+      catalogPriceSync: product.listingMode === "Price Request" && product.category === "Objects" ? 0 : sellingPrice,
+      listingMode: product.listingMode === "Price Request" && product.category === "Objects" ? "Price Request" : product.open_to_offers ? "Private Collection / Offer Only" : existing.listingMode === "Price Request" ? "Standard Sale" : existing.listingMode || "Standard Sale",
       minimumAcceptableOffer: wholeAmount(product.minimumAcceptableOffer ?? existing.minimumAcceptableOffer),
       inventoryFamily: catalogInventoryFamily(product) || existing.inventoryFamily || "Other",
       soldPrice: Number(existing.soldPrice || 0)
@@ -1452,8 +1458,9 @@ export function draftProductFromFinanceStock(stock, quantity) {
     displayFormat: item,
     apparelType,
     condition: String(stock.itemCondition || "").trim(),
-    price: stock.listingMode === "Private Collection / Offer Only" ? 0 : Number(stock.sellingPrice || 0),
-    open_to_offers: stock.listingMode === "Private Collection / Offer Only" || stock.open_to_offers === true,
+    price: stock.listingMode === "Private Collection / Offer Only" || (stock.listingMode === "Price Request" && category === "Objects") ? 0 : Number(stock.sellingPrice || 0),
+    listingMode: stock.listingMode === "Price Request" && category === "Objects" ? "Price Request" : stock.listingMode === "Private Collection / Offer Only" ? "Private Collection / Offer Only" : "Standard Sale",
+    open_to_offers: stock.listingMode !== "Price Request" && (stock.listingMode === "Private Collection / Offer Only" || stock.open_to_offers === true),
     minimumAcceptableOffer: wholeAmount(stock.minimumAcceptableOffer),
     year: new Date().getFullYear(),
     label: item === "Poster" && String(stock.artist || "").trim().toLowerCase() === "nix powell" ? "Nix Powell" : "",

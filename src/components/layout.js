@@ -3,6 +3,7 @@ import { publicProductPath } from "../data/publicUrls.js";
 import { productCardImageAttributes } from "../data/productThumbnails.js";
 import { apparelCardHeading, isPosterProduct, productDisplayHeading } from "../data/productDisplay.js";
 import { recordDisplayFormat } from "../data/vinylSize.js";
+import { isPriceRequest } from "../data/priceRequest.js";
 
 const leftPublicLinks = [
   ["Records", "/records"],
@@ -178,7 +179,7 @@ export function productCard(product, { hrefFor, availableArtistNames, deferCard 
   const meta = isPosterProduct(product) ? cardFormat : product.condition ? `${cardFormat}/${product.condition}` : product.year;
   const artClass = product.category === "Apparel" ? "product-art product-art-apparel" : "product-art";
   const href = hrefFor ? hrefFor(product) : publicProductPath(product);
-  const soldOut = productQuantity(product) <= 0;
+  const soldOut = !isPriceRequest(product) && productQuantity(product) <= 0;
   const isOfferOnly = product.open_to_offers === true;
   const priceReady = Number.isInteger(Number(product.price)) && Number(product.price) > 0;
   const unavailable = !isOfferOnly && !priceReady;
@@ -191,7 +192,7 @@ export function productCard(product, { hrefFor, availableArtistNames, deferCard 
     : productArtistMarkup(product, availableArtistNames);
   const imageMarkup = productCardImageMarkup(product);
   const deferredDetails = `${recordArtistTags(product, availableArtistNames)}
-    ${isOfferOnly
+    ${isPriceRequest(product) ? `<a class="button button-outline" href="${href}" data-link>Enquire</a>` : isOfferOnly
       ? `<a class="button button-outline" href="/make-an-offer?product=${encodeURIComponent(product.id)}" data-link data-offer-product="${escapeHtml(product.id)}" ${soldOut ? "aria-disabled=\"true\" tabindex=\"-1\"" : ""}>${soldOut ? "Sold out" : "Make an Offer"}</a>`
       : `<button class="button button-outline" type="button" data-add-cart="${escapeHtml(product.id)}" ${soldOut || unavailable ? "disabled" : ""}>${soldOut ? "Sold out" : unavailable ? "Unavailable" : "Add to cart"}</button>`}`;
 
@@ -209,7 +210,7 @@ export function productCard(product, { hrefFor, availableArtistNames, deferCard 
         ${labelLink}
         <div class="row-between">
           <span>${meta}</span>
-          <strong>${isOfferOnly ? "Offer only" : priceReady ? idr.format(product.price) : "Price pending"}</strong>
+          <strong>${isPriceRequest(product) ? "Price on request" : isOfferOnly ? "Offer only" : priceReady ? idr.format(product.price) : "Price pending"}</strong>
         </div>
         ${deferCard ? deferredTemplate(deferredDetails, "deferred-product-details") : deferredDetails}
       </div>

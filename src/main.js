@@ -1,4 +1,5 @@
 import { requestStatuses } from "./data/sampleData.js";
+import { isPriceRequest, priceRequestActions } from "./data/priceRequest.js";
 import { imageCreditMarkup } from "./components/imageCredit.js";
 import { requiresApparelSize, sizePickerMarkup } from "./components/sizePicker.js";
 import { artistCreditNames, productArtistCreditNames, artistIdentityKey, canonicalArtistName, canonicalLabelName } from "./data/catalogIdentity.js";
@@ -641,7 +642,7 @@ async function productDetailMarkup(product) {
   const isApparel = product.category === "Apparel";
   const isRecord = product.category === "Records";
   const hasRecordConditionDetails = needsRecordConditionDetails(product);
-  const isSoldOut = totalProductStock(product) <= 0;
+  const isSoldOut = !isPriceRequest(product) && totalProductStock(product) <= 0;
   const isOfferOnly = product.open_to_offers === true;
   const galleryImages = productImages(product);
   const isSizedProduct = (product.category === "Apparel" || product.category === "Objects") && product.sizes?.length;
@@ -668,14 +669,14 @@ async function productDetailMarkup(product) {
         <a class="back-link" href="/${publicCategoryPath(product)}" data-link>${product.category}</a>
         <p class="eyebrow">${escapeHtml(displayHeading.eyebrow)}</p>
         <h1>${escapeHtml(displayHeading.heading)}</h1>
-        <div class="detail-price">${isOfferOnly ? "Private Collection / Offer Only" : priceReady ? money.format(product.price) : "Price pending"}</div>
+        <div class="detail-price">${isPriceRequest(product) ? "Price on request" : isOfferOnly ? "Private Collection / Offer Only" : priceReady ? money.format(product.price) : "Price pending"}</div>
         <p class="product-description">${escapeHtml(product.description || "").replaceAll("\n", "<br />")}</p>
         ${productReviewMarkup(product)}
         ${
           isSizedProduct ? sizePickerMarkup(product, selectedSize) : ""
         }
         <div class="detail-actions">
-          ${isOfferOnly
+          ${isPriceRequest(product) ? priceRequestActions(product) : isOfferOnly
             ? `<a class="button button-dark" href="/make-an-offer?product=${encodeURIComponent(product.id)}" data-link data-offer-product="${escapeAttr(product.id)}" ${isSoldOut ? "aria-disabled=\"true\" tabindex=\"-1\"" : ""}>${isSoldOut ? "Sold out" : "Make an Offer"}</a>`
             : `<button class="button button-dark" type="button" data-add-cart="${product.id}" ${isSoldOut || !priceReady || (requiresApparelSize(product) && !selectedSize) ? "disabled" : ""}>${isSoldOut ? "Sold out" : !priceReady ? "Unavailable" : requiresApparelSize(product) && !selectedSize ? (isSizedProduct ? "Select a size" : "Sizes unavailable") : "Add to cart"}</button>
                <a class="button button-outline" href="/request-item" data-link>Request similar</a>`}
@@ -1651,7 +1652,7 @@ async function adminProductsPage({ embedded = false, formOnly = false } = {}) {
             ${select("sleeveConditionGrade", "Sleeve condition grade", ["", ...RECORD_CONDITION_GRADES], recordConditionEditorValue(product, "sleeve").grade)}
             ${input("sleeveConditionNote", "Sleeve condition notes", recordConditionEditorValue(product, "sleeve").note, "e.g. Sleeve has a small tear")}
           </div>
-          ${select("listingMode", "Listing mode", ["Standard Sale", "Private Collection / Offer Only"], product.open_to_offers ? "Private Collection / Offer Only" : "Standard Sale")}
+          ${select("listingMode", "Listing mode", productCategory === "Objects" ? ["Standard Sale", "Private Collection / Offer Only", "Price Request"] : ["Standard Sale", "Private Collection / Offer Only"], isPriceRequest(product) ? "Price Request" : product.open_to_offers ? "Private Collection / Offer Only" : "Standard Sale")}
           ${input("price", "Price IDR", product.open_to_offers ? "" : product.price || "", "640000", "number")}
           <div data-admin-offer-field ${product.open_to_offers ? "" : "hidden"}>
             ${input("minimumAcceptableOffer", "Minimum Acceptable Offer (Rp)", product.minimumAcceptableOffer || "", "Whole rupiah amount", "text")}
@@ -2615,7 +2616,7 @@ function publicProductRoots(productId) {
 }
 
 function setPublicProductSoldOutState(product) {
-  const soldOut = totalProductStock(product) <= 0;
+  const soldOut = !isPriceRequest(product) && totalProductStock(product) <= 0;
   const unavailable = product.open_to_offers !== true && !(Number.isInteger(Number(product.price)) && Number(product.price) > 0);
   if (product.category === "Apparel" && product.sizes?.length && !product.sizes.some((size) => size.label === state.selectedSizes[product.id] && !isSizeSoldOut(size))) {
     delete state.selectedSizes[product.id];
@@ -4374,8 +4375,8 @@ function bindAdminProductForm() {
     const priceField = form.elements.price;
     if (offerField) offerField.hidden = !offerOnly;
     if (priceField) {
-      priceField.disabled = offerOnly;
-      if (offerOnly) priceField.value = "";
+      priceField.disabled = offerOnly || select.value === "Price Request";
+      if (priceField.disabled) priceField.value = "";
     }
   };
   listingModeSelect?.addEventListener("change", (event) => syncOfferOnlyFields(event.currentTarget));
