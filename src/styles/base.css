@@ -1835,6 +1835,10 @@ body:has(.about-page, .contact-page) #app > main {
   font-weight: 760;
 }
 
+.product-detail[data-product-id="finance-nxp-2026-obj-0003"] .detail-price {
+  font-size: 16px;
+}
+
 .detail-actions {
   display: grid;
   gap: 10px;
