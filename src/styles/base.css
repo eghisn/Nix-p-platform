@@ -1384,6 +1384,17 @@ p {
   transition: transform 220ms ease;
 }
 
+.product-link[data-product-id="finance-nxp-2026-obj-0003"] .product-art img {
+  min-height: 0;
+  max-height: 100%;
+  --product-scale: 0.94;
+}
+
+.product-link[data-product-id="nxp-2026-obj-0002-preform"] .product-art img {
+  mix-blend-mode: normal;
+  filter: brightness(0.9918);
+}
+
 .product-art img[src*="budun-obvious-enemies-flatlay.png"],
 .product-art img[src*="budun-red-flatlay.png"] {
   clip-path: inset(6.7083% 19.3333% 6.625% 19.3333%);
